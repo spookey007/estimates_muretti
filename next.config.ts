@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@react-pdf/renderer"],
+  outputFileTracingExcludes: {
+    "*": ["public/templates/**", "scripts/**"],
+  },
   images: {
     // Avoid /_next/image 400s for local assets (esp. AVIF) on some hosts
     unoptimized: true,

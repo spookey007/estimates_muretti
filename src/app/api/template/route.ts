@@ -7,21 +7,10 @@ export const runtime = "nodejs";
 
 export const GET = withSecureApi(
   async () => {
-    const path = join(
-      process.cwd(),
-      "..",
-      "templates",
-      "muretti-estimate-template.csv",
+    const csv = readFileSync(
+      join(process.cwd(), "public", "muretti-estimate-template.csv"),
+      "utf-8",
     );
-    let csv: string;
-    try {
-      csv = readFileSync(path, "utf-8");
-    } catch {
-      csv = readFileSync(
-        join(process.cwd(), "public", "muretti-estimate-template.csv"),
-        "utf-8",
-      );
-    }
 
     return new NextResponse(csv, {
       headers: {

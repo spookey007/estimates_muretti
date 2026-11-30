@@ -15,6 +15,11 @@ import {
 import { tmpdir } from "os";
 import { join } from "path";
 
+/** Temp files only. The ignore keeps the production file trace off the rest of the repo. */
+function tempPath(dir: string, name: string): string {
+  return join(/*turbopackIgnore: true*/ dir, name);
+}
+
 export type RenderedPdfPage = {
   mime: "image/png";
   base64: string;
@@ -37,7 +42,7 @@ function collectPngs(dir: string, prefix: string): RenderedPdfPage[] {
       const page = m ? Number(m[1]) : 0;
       return {
         mime: "image/png" as const,
-        base64: readFileSync(join(dir, f)).toString("base64"),
+        base64: readFileSync(tempPath(dir, f)).toString("base64"),
         page,
       };
     })
@@ -158,7 +163,7 @@ function renderWithPdftoppm(
           String(p),
           "-singlefile",
           pdfPath,
-          join(dir, `page-${String(p).padStart(3, "0")}`),
+          tempPath(dir, `page-${String(p).padStart(3, "0")}`),
         ],
         { encoding: "utf-8", timeout: 60_000, windowsHide: true },
       );
@@ -173,7 +178,7 @@ function renderWithPdftoppm(
     return collectPngs(dir, "page-");
   }
 
-  const prefix = join(dir, "page");
+  const prefix = tempPath(dir, "page");
   const result = spawnSync(
     bin,
     ["-png", "-r", String(dpi), "-f", "1", "-l", String(maxPages), pdfPath, prefix],
@@ -200,7 +205,7 @@ function renderWithPyMuPdf(
 ): RenderedPdfPage[] {
   const pagesArg =
     pageNumbers && pageNumbers.length > 0 ? pageNumbers.join(",") : "";
-  const scriptPath = join(dir, "render_pages.py");
+  const scriptPath = tempPath(dir, "render_pages.py");
   writeFileSync(
     scriptPath,
     [
@@ -253,8 +258,8 @@ function renderWithPyMuPdf(
  */
 export function classifyPdfPages(pdfBuffer: Buffer): PdfPageLabel[] {
   const dir = mkdtempSync(join(tmpdir(), "muretti-pdfcls-"));
-  const pdfPath = join(dir, "in.pdf");
-  const scriptPath = join(dir, "classify_pages.py");
+  const pdfPath = tempPath(dir, "in.pdf");
+  const scriptPath = tempPath(dir, "classify_pages.py");
   try {
     writeFileSync(pdfPath, pdfBuffer);
     writeFileSync(
@@ -332,7 +337,7 @@ export function renderPdfPagesToPngBase64(
   const dpi = opts?.dpi ?? 110;
   const pageNumbers = opts?.pages;
   const dir = mkdtempSync(join(tmpdir(), "muretti-pdfimg-"));
-  const pdfPath = join(dir, "in.pdf");
+  const pdfPath = tempPath(dir, "in.pdf");
   try {
     writeFileSync(pdfPath, pdfBuffer);
     let images: RenderedPdfPage[] = [];

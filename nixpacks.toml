@@ -1,0 +1,16 @@
+# Coolify sets NODE_ENV=production before install, which skips TypeScript.
+# Next's production build needs those packages, so install them explicitly.
+[variables]
+NIXPACKS_NODE_VERSION = "22"
+NPM_CONFIG_PRODUCTION = "false"
+
+[phases.install]
+dependsOn = ["setup"]
+cmds = ["npm ci --include=dev"]
+
+[phases.build]
+dependsOn = ["install"]
+cmds = ["npm run build"]
+
+[start]
+cmd = "npm run start"

@@ -27,8 +27,8 @@ export function tryExtractPdfText(pdfBuffer: Buffer): {
  */
 export function extractPdfText(pdfBuffer: Buffer): string {
   const dir = mkdtempSync(join(tmpdir(), "muretti-pdf-"));
-  const pdfPath = join(dir, "in.pdf");
-  const txtPath = join(dir, "out.txt");
+  const pdfPath = join(/*turbopackIgnore: true*/ dir, "in.pdf");
+  const txtPath = join(/*turbopackIgnore: true*/ dir, "out.txt");
   try {
     writeFileSync(pdfPath, pdfBuffer);
     const result = spawnSync(
