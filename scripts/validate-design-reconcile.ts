@@ -1,6 +1,6 @@
 /**
  * Validate drawing-import commercial reconcile (AI rooms -> Anne sold $).
- * No live AI call — simulates AI room detection + draft SKUs.
+ * No live AI call â€” simulates AI room detection + draft SKUs.
  * Run: npm run test:design-reconcile
  */
 import {

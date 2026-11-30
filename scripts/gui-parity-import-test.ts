@@ -187,7 +187,7 @@ async function runImport(
   const lines = data.estimate?.lines || [];
   const sold = scoreAnneSoldAccuracy(lines);
   console.log(
-    `vs Anne sold: draft $${sold.draft_total_usd} anne $${sold.anne_total_usd} delta $${sold.delta_usd} MAPE ${sold.mape_pct}% within±25 ${sold.rooms_within_25pct}/6`,
+    `vs Anne sold: draft $${sold.draft_total_usd} anne $${sold.anne_total_usd} delta $${sold.delta_usd} MAPE ${sold.mape_pct}% withinÂ±25 ${sold.rooms_within_25pct}/6`,
   );
   for (const r of sold.rows) {
     console.log(
@@ -252,7 +252,7 @@ async function testImageRejected(auth: { cookies: string; csrf: string }) {
     body: form,
   });
   const data = await res.json();
-  console.log("\n=== Image upload (PNG) — expect reject ===");
+  console.log("\n=== Image upload (PNG) â€” expect reject ===");
   console.log("HTTP", res.status, data.error || "(no error)");
   return { status: res.status, error: data.error as string | undefined };
 }

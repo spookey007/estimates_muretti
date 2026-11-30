@@ -46,7 +46,7 @@ console.log("Base URL:", config.baseURL || "(native Anthropic)");
 console.log(
   "API key/token:",
   config.apiKey
-    ? `set (${config.apiKey.slice(0, 6)}… len=${config.apiKey.length})`
+    ? `set (${config.apiKey.slice(0, 6)}â€¦ len=${config.apiKey.length})`
     : "MISSING",
 );
 
