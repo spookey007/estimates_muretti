@@ -1,0 +1,9 @@
+project_name,Anne Benissan — Foyer Closet (Mobilstella)
+price_list_id,mobilstella-kreo-2026
+measurement_unit,mm
+measurement_basis,panel
+system,with_panels
+finish,melamine
+currency_display,USD
+line_id,room,role,quantity,height_mm,width_mm,depth_mm,side,depth_type,finish,product_code,notes
+L01,Foyer,product_code,1,,,,,,melamine,ANNE-FOYER-MEL,Sold client price target $4423

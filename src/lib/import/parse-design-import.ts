@@ -17,6 +17,7 @@ import type {
   DesignPdfImportResult,
   DesignPdfLinePayload,
 } from "@/lib/import/design-pdf-types";
+import { normalizeMobilstellaImportLines } from "@/lib/import/mobilstella-import-normalize";
 
 const ROLES = new Set<LineRole>([
   "upright",
@@ -110,7 +111,7 @@ function lineFromPayload(
   }
 
   if (payload.confidence === "low") {
-    line.notes = [line.notes, "AI: low confidence — verify"].filter(Boolean).join(" | ");
+    line.notes = [line.notes, "AI: low confidence - verify"].filter(Boolean).join(" | ");
   }
 
   if (!line.finish) line.finish = defaultFinish;
@@ -147,16 +148,70 @@ function flattenClosets(
   return lines;
 }
 
+function repairTruncatedJson(slice: string): string {
+  let s = slice.trim();
+  // Drop trailing commas before } or ]
+  s = s.replace(/,\s*([}\]])/g, "$1");
+
+  // If truncated mid-structure, keep through the last complete line object
+  // inside closets[].lines (heuristic: last "}," or "} ]" pattern).
+  const tryParse = (v: string) => {
+    JSON.parse(v);
+    return v;
+  };
+  try {
+    return tryParse(s);
+  } catch {
+    // Cut back to last complete object ending with }
+    let cut = s;
+    for (let i = 0; i < 40; i++) {
+      const lastObj = cut.lastIndexOf("}");
+      if (lastObj < 0) break;
+      cut = cut.slice(0, lastObj + 1);
+      // Close open arrays/objects
+      const opens = (cut.match(/\[/g) || []).length;
+      const closes = (cut.match(/\]/g) || []).length;
+      const openB = (cut.match(/\{/g) || []).length;
+      const closeB = (cut.match(/\}/g) || []).length;
+      let candidate = cut + "]".repeat(Math.max(0, opens - closes));
+      candidate += "}".repeat(Math.max(0, openB - closeB));
+      candidate = candidate.replace(/,\s*([}\]])/g, "$1");
+      try {
+        return tryParse(candidate);
+      } catch {
+        // trim one more object and retry
+        cut = cut.slice(0, Math.max(0, lastObj));
+        const prev = cut.lastIndexOf(",");
+        if (prev >= 0) cut = cut.slice(0, prev);
+      }
+    }
+  }
+  return s;
+}
+
 export function extractJsonFromModelText(text: string): unknown {
   const trimmed = text.trim();
   const fence = /^```(?:json)?\s*([\s\S]*?)```$/i.exec(trimmed);
   const body = fence ? fence[1].trim() : trimmed;
   const start = body.indexOf("{");
-  const end = body.lastIndexOf("}");
-  if (start === -1 || end === -1) {
+  if (start === -1) {
     throw new Error("Model response did not contain a JSON object");
   }
-  return JSON.parse(body.slice(start, end + 1)) as unknown;
+  let slice = body.slice(start);
+  const end = slice.lastIndexOf("}");
+  if (end !== -1) slice = slice.slice(0, end + 1);
+
+  try {
+    return JSON.parse(slice) as unknown;
+  } catch (first) {
+    const repaired = repairTruncatedJson(body.slice(start));
+    try {
+      return JSON.parse(repaired) as unknown;
+    } catch {
+      const msg = first instanceof Error ? first.message : "Invalid JSON";
+      throw new Error(`Model JSON parse failed: ${msg}`);
+    }
+  }
 }
 
 export function parseDesignPdfPayload(raw: unknown): DesignPdfImportPayload {
@@ -182,30 +237,41 @@ export function designImportToEstimateRequest(
   const basis = (payload.measurement_basis as MeasurementBasis) || "finished";
   const system = (payload.system as System) || "with_panels";
   const finish = (payload.finish as Finish) || "melamine";
-  const lines = flattenClosets(payload.closets, finish);
+  let lines = flattenClosets(payload.closets, finish);
   if (lines.length === 0) {
-    throw new Error("No valid estimate lines extracted from PDF");
+    throw new Error(
+      "No valid estimate lines extracted from PDF. Use a closet elevation drawing (not floor-plan-only), or add notes naming the rooms to extract.",
+    );
   }
 
   for (const line of lines) {
     if (!line.finish) line.finish = finish;
   }
 
+  const priceListId = overrides?.price_list_id || "scenika-2023-10";
+  if (priceListId === "mobilstella-kreo-2026") {
+    const normalized = normalizeMobilstellaImportLines(lines);
+    lines = normalized.lines;
+    warnings.push(...normalized.warnings);
+  }
+
   const request: EstimateRequest = {
     schema_version: "1.0",
     project_name: payload.project_name.trim(),
-    price_list_id: "scenika-2023-10",
     measurement_unit: unit,
     measurement_basis: basis,
     system,
     finish,
-    currency_display: "EUR",
     margin_percent:
       typeof payload.margin_percent === "number" && payload.margin_percent >= 0
         ? payload.margin_percent
         : undefined,
     lines,
     ...overrides,
+    price_list_id: priceListId,
+    currency_display:
+      overrides?.currency_display ??
+      (priceListId === "mobilstella-kreo-2026" ? "USD" : "EUR"),
   };
 
   const closets = payload.closets.map((c) => ({

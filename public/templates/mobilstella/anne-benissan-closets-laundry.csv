@@ -1,0 +1,14 @@
+project_name,Anne Benissan Residence — Closets & Laundry (Mobilstella packages)
+price_list_id,mobilstella-kreo-2026
+measurement_unit,mm
+measurement_basis,panel
+system,with_panels
+finish,melamine
+currency_display,USD
+line_id,room,role,quantity,height_mm,width_mm,depth_mm,side,depth_type,finish,product_code,notes
+L01,Foyer,product_code,1,,,,,,melamine,ANNE-FOYER-MEL,Internal proposal list EUR 1882 x 2.35
+L02,Linen Closet,product_code,1,,,,,,melamine,ANNE-LINEN-MEL,Internal proposal list EUR 2408 x 2.35
+L03,Closet Bedroom 2,product_code,1,,,,,,melamine,ANNE-BED2-MEL,Internal proposal list EUR 1300 x 2.35
+L04,Closet Bedroom 3,product_code,1,,,,,,melamine,ANNE-BED3-MEL,Internal proposal list EUR 4716 x 2.35
+L05,Closet Bedroom 4,product_code,1,,,,,,melamine,ANNE-BED4-MEL,Internal proposal list EUR 3433 x 2.35
+L06,Laundry Room,product_code,1,,,,,,melamine,ANNE-LAUNDRY-MITTEL,Mittel list EUR 2033 x 1.20

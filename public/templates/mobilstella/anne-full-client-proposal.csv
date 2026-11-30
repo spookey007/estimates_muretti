@@ -1,0 +1,18 @@
+project_name,Anne Benissan Residence - Full client proposal (millwork + install)
+price_list_id,mobilstella-kreo-2026
+measurement_unit,mm
+measurement_basis,panel
+system,with_panels
+finish,melamine
+currency_display,USD
+include_install,true
+install_usd,21822
+line_id,room,role,quantity,product_code,list_price_eur,vendor,finish,notes
+L01,Foyer (Mobilstella),product_code,1,ANNE-FOYER-MEL,1882,mobilstella,melamine,Internal list
+L02,Linen Closet (Mobilstella),product_code,1,ANNE-LINEN-MEL,2408,mobilstella,melamine,Internal list
+L03,Closet Bedroom 2 (Mobilstella),product_code,1,ANNE-BED2-MEL,1300,mobilstella,melamine,Internal list
+L04,Closet Bedroom 3 (Mobilstella),product_code,1,ANNE-BED3-MEL,4716,mobilstella,melamine,Internal list
+L05,Closet Bedroom 4 (Mobilstella),product_code,1,ANNE-BED4-MEL,3433,mobilstella,melamine,Internal list
+L06,Her Closet (Dallagnese),product_code,1,ANNE-HER-DALL,8624,dallagnese,lacquered,Internal list
+L07,His Closet (Dallagnese),product_code,1,ANNE-HIS-DALL,8950,dallagnese,lacquered,Internal list
+L08,Laundry Room Panels (Mittel),product_code,1,ANNE-LAUNDRY-MITTEL,2033,mittel,melamine,Internal list

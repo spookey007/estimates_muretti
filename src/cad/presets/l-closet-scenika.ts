@@ -17,7 +17,7 @@ export function createLClosetScenikaRequest(): EstimateRequest {
   };
 }
 
-/** Full L-closet like the SCENIKA technical sheet (900×3 + return bays + all parts). */
+/** Full L-closet like the SCENIKA technical sheet (900x3 + return bays + all parts). */
 export function createLClosetScenikaScene(): Scene {
   const scene = estimateToScene(createLClosetScenikaRequest(), {
     showComponents: true,

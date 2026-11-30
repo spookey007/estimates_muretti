@@ -25,7 +25,7 @@ export function CADTransformToolbar() {
       </span>
       <button
         type="button"
-        title="Move (M) — double-click uses this mode"
+        title="Move (M) - double-click uses this mode"
         onClick={() => enterMoveMode(selectedId)}
         className={`rounded-md px-2.5 py-1 text-xs font-medium ${
           gizmoMode === "translate"
@@ -37,7 +37,7 @@ export function CADTransformToolbar() {
       </button>
       <button
         type="button"
-        title="Rotate (R) — double-click uses this mode · 90° snap"
+        title="Rotate (R) - double-click uses this mode · 90° snap"
         onClick={() => enterRotateMode(selectedId)}
         className={`rounded-md px-2.5 py-1 text-xs font-medium ${
           gizmoMode === "rotate"

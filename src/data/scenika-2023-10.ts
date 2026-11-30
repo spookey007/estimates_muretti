@@ -188,15 +188,15 @@ export const FOOTBOARD_BANDS: Array<{
 ];
 
 export const SURCHARGES: Record<string, { label: string; price: number }> = {
-  TAALMO: { label: "Height cut — upright", price: 20 },
-  TAALAN: { label: "Cut — corner closing filler", price: 20 },
-  TAALFL: { label: "Width cut — linear closing filler", price: 20 },
-  TAALSC: { label: "Width cut — linear closing filler (alt.)", price: 27 },
-  TAAMSC: { label: "Mansard cut — back panel", price: 70 },
-  TALASC: { label: "Width cut — back panel", price: 44 },
-  TALARI: { label: "Width cut — shelf", price: 29 },
-  TALATU: { label: "Cut — clothes tube", price: 15 },
-  TAPRPE: { label: "Cut — footboard", price: 72 },
+  TAALMO: { label: "Height cut - upright", price: 20 },
+  TAALAN: { label: "Cut - corner closing filler", price: 20 },
+  TAALFL: { label: "Width cut - linear closing filler", price: 20 },
+  TAALSC: { label: "Width cut - linear closing filler (alt.)", price: 27 },
+  TAAMSC: { label: "Mansard cut - back panel", price: 70 },
+  TALASC: { label: "Width cut - back panel", price: 44 },
+  TALARI: { label: "Width cut - shelf", price: 29 },
+  TALATU: { label: "Cut - clothes tube", price: 15 },
+  TAPRPE: { label: "Cut - footboard", price: 72 },
 };
 
 export const DELIVERY_MIN_NET_EUR = 300;
@@ -212,7 +212,7 @@ export const RULES = {
   widthsMirror: [478, 638, 798, 898],
   heightsMirror: [958, 1278, 1817],
   openingToleranceMm: 10,
-  /** Finished compartment → panel width for shelves (+3 mm). */
+  /** Finished compartment -> panel width for shelves (+3 mm). */
   shelfProtrusionMm: 3,
   /** Bracket / panel basis offset (reserved for future rules). */
   panelBracketMm: 8,

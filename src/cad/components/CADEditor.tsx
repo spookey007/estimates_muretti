@@ -174,8 +174,8 @@ export function CADEditor({
           value={activePreset}
           onChange={(e) => handleLoadPreset(e.target.value as PresetId)}
         >
-          <option value="l-closet-standard">L-shape — with components</option>
-          <option value="l-closet-panels-only">L-shape — panels only</option>
+          <option value="l-closet-standard">L-shape - with components</option>
+          <option value="l-closet-panels-only">L-shape - panels only</option>
           <option value="starter-run">Starter: 2 uprights + shelf</option>
           <option value="empty">Empty scene</option>
         </select>

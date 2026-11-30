@@ -17,7 +17,7 @@ export function createLClosetPanelsOnlyRequest(): EstimateRequest {
   };
 }
 
-/** L footprint with back panels only — no uprights, shelves, or accessories. */
+/** L footprint with back panels only - no uprights, shelves, or accessories. */
 export function createLClosetPanelsOnlyScene(): Scene {
   const scene = estimateToScene(createLClosetPanelsOnlyRequest(), {
     showComponents: false,

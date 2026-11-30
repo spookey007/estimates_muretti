@@ -46,7 +46,7 @@ export function positionFromWorldCenter(
   return constrainPosition(type, [x, y, z]);
 }
 
-/** Free placement while designing — no grid snap; floor + room bounds only. */
+/** Free placement while designing - no grid snap; floor + room bounds only. */
 export function constrainPosition(type: SceneObjectType, pos: Vec3): Vec3 {
   const [x, y, z] = pos;
   const minX = 0;

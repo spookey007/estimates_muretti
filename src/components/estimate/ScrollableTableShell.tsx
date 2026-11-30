@@ -72,7 +72,7 @@ export function ScrollableTableShell({
         <span className="rounded bg-stone-100 px-2 py-0.5 font-medium text-stone-700">
           Table {minWidth}px
         </span>
-        Scroll horizontally — all columns visible, first column pinned
+        Scroll horizontally - all columns visible, first column pinned
       </p>
       <div
         ref={setRef}

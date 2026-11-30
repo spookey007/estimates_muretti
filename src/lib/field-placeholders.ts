@@ -14,7 +14,7 @@ export type FieldHints = {
 };
 
 const HEIGHTS = "2187, 2411, 2571, 2891";
-const SHELF_W = "483, 643, 803, 903 (650→803+ cut)";
+const SHELF_W = "483, 643, 803, 903 (650->803+ cut)";
 const PANEL_W = "480, 640, 800, 900";
 
 export function placeholdersForRole(role: LineRole): FieldHints {
@@ -24,7 +24,7 @@ export function placeholdersForRole(role: LineRole): FieldHints {
     case "corner_filler":
       return {
         room: "e.g. Wall 1 left",
-        h: `Height mm — ${HEIGHTS}`,
+        h: `Height mm - ${HEIGHTS}`,
         side: "dx or sx",
         finish: "melamine / lacquered",
         notes: "e.g. A Montante",
@@ -34,8 +34,8 @@ export function placeholdersForRole(role: LineRole): FieldHints {
     case "linear_filler":
       return {
         room: "e.g. Bay 2",
-        h: `Height mm — ${HEIGHTS}`,
-        l: `Width mm — ${PANEL_W}`,
+        h: `Height mm - ${HEIGHTS}`,
+        l: `Width mm - ${PANEL_W}`,
         finish: "melamine / lacquered",
         notes: "e.g. C Schienale",
         quantity: "1",
@@ -51,7 +51,7 @@ export function placeholdersForRole(role: LineRole): FieldHints {
     case "shoe_rack":
       return {
         room: "e.g. Upper bay",
-        l: `Width mm — ${SHELF_W}`,
+        l: `Width mm - ${SHELF_W}`,
         depth_type: "510 or 414",
         finish: "melamine / lacquered",
         notes: "e.g. F Ripiano",
@@ -59,7 +59,7 @@ export function placeholdersForRole(role: LineRole): FieldHints {
       };
     case "footboard":
       return {
-        l: "Length mm 100–3000",
+        l: "Length mm 100-3000",
         finish: "melamine / lacquered",
         quantity: "1",
       };
@@ -73,13 +73,13 @@ export function placeholdersForRole(role: LineRole): FieldHints {
       return {
         l: "803 or 903",
         finish: "melamine / lacquered",
-        notes: "drawer_variant 1–4 in CSV",
+        notes: "drawer_variant 1-4 in CSV",
         quantity: "1",
       };
     case "hanging_drawer_simple":
       return {
         h: "222 or 414",
-        l: "483–903",
+        l: "483-903",
         finish: "melamine / lacquered",
         notes: "wood or aluminium drawer",
         quantity: "1",
@@ -87,7 +87,7 @@ export function placeholdersForRole(role: LineRole): FieldHints {
     case "hanging_raster":
       return {
         h: "414 or 606",
-        l: "483–903",
+        l: "483-903",
         depth_type: "510 or 414",
         finish: "melamine / lacquered",
         quantity: "1",

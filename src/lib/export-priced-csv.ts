@@ -1,7 +1,7 @@
 import { cutsForParent } from "@/lib/line-cuts";
 import type { EstimateResponse } from "@/lib/types";
 
-/** Export priced lines — product rows with cut columns (Muretti p.52). */
+/** Export priced lines - product rows with cut columns (Muretti p.52). */
 export function exportPricedCsv(result: EstimateResponse): string {
   const headers = [
     "line_id",

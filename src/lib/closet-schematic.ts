@@ -67,7 +67,7 @@ export type BaySlot = {
   elevH: number;
 };
 
-/** L-shaped walk-in — matches SCENIKA sheet (900×3 + 800/640/480 return). */
+/** L-shaped walk-in - matches SCENIKA sheet (900x3 + 800/640/480 return). */
 export const L_CLOSET_BAYS: BaySlot[] = [
   {
     id: "L1",

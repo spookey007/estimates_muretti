@@ -48,6 +48,13 @@ export interface EstimateLineInput {
   notes?: string;
   /** Per-line finish; falls back to project finish when omitted. */
   finish?: Finish;
+  /**
+   * Vendor list EUR (Italy PUBLIC / Internal PRICELIST / ECAD).
+   * When set, Mobilstella commercial pricing uses this instead of catalog unit EUR.
+   */
+  list_price_eur?: number;
+  /** Vendor used to pick commercial multiplier. */
+  vendor?: "mobilstella" | "mittel" | "dallagnese" | "other";
 }
 
 export interface EstimateRequest {
@@ -61,6 +68,11 @@ export interface EstimateRequest {
   currency_display?: string;
   /** Optional markup % applied after catalog pricing (Phase E). */
   margin_percent?: number;
+  /** Commercial profile id (default muretti-anne-2026). */
+  commercial_profile_id?: string;
+  /** When true, add Anne-style install lump if install_usd set. */
+  include_install?: boolean;
+  install_usd?: number;
   lines: EstimateLineInput[];
 }
 

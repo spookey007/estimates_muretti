@@ -1,6 +1,6 @@
 "use client";
 
-export type PriceListTemplateId = "scenika-2023-10";
+export type PriceListTemplateId = "scenika-2023-10" | "mobilstella-kreo-2026";
 
 export type TemplateOption = {
   id: string;
@@ -14,26 +14,33 @@ export const BLANK_TEMPLATES: TemplateOption[] = [
   {
     id: "scenika-2023-10",
     name: "SCENIKA",
-    description: "SCENIKA price list 10/2023 — shelves, panels, uprights, equipment",
+    description: "Price list 10/2023 — structural roles and equipment",
     available: true,
     priceListId: "scenika-2023-10",
   },
   {
+    id: "mobilstella-kreo-2026",
+    name: "Mobilstella",
+    description: "2026 price list - list EUR x multiplier to USD",
+    available: true,
+    priceListId: "mobilstella-kreo-2026",
+  },
+  {
     id: "flexy-soon",
     name: "Flexy LED",
-    description: "Dedicated Flexy lighting catalog",
+    description: "Not available yet",
     available: false,
   },
   {
     id: "custom-panels-soon",
     name: "Custom panels",
-    description: "Custom panel / lacquer add-ons catalog",
+    description: "Not available yet",
     available: false,
   },
   {
     id: "equipment-soon",
     name: "Equipment pack",
-    description: "Standalone accessories & hardware pack",
+    description: "Not available yet",
     available: false,
   },
 ];

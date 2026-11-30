@@ -7,13 +7,13 @@ export function isReturnWallShelf(object: SceneObject): boolean {
   return object.position[0] >= L_WALL1_LENGTH_MM - 600;
 }
 
-/** SCENIKA shelf width L (mm) — along the wall run. */
+/** SCENIKA shelf width L (mm) - along the wall run. */
 export function shelfCatalogLMm(object: SceneObject): number {
   const { width, depth } = object.dimensions;
   return isReturnWallShelf(object) ? depth : width;
 }
 
-/** Closet depth into the room (510 / 414) — perpendicular to the wall. */
+/** Closet depth into the room (510 / 414) - perpendicular to the wall. */
 export function shelfIntoRoomMm(object: SceneObject): number {
   const { width, depth } = object.dimensions;
   return isReturnWallShelf(object) ? width : depth;

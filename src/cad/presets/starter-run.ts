@@ -1,7 +1,7 @@
 import type { Scene } from "@/cad/types";
 import { DEFAULT_SCENE_SETTINGS } from "@/cad/types";
 
-/** Two uprights + one shelf — minimal CAD tutorial layout (mm). */
+/** Two uprights + one shelf - minimal CAD tutorial layout (mm). */
 export function createStarterRunScene(): Scene {
   const h = 2187;
   return {

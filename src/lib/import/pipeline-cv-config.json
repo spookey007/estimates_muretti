@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "pipeline_id": "muretti-hybrid-takeoff-v2",
+  "target_accuracy": 0.92,
+  "honest_ceiling_note": "99% unattended sold-$ from drawings alone is not achievable with VLMs alone. Target: high takeoff assist + human review. Reliability % shown in UI is structural takeoff quality, not locked commercial $.",
+  "ingestion_layer": {
+    "pdf_processing": {
+      "rasterization_dpi": 300,
+      "vision_fallback_dpi": 90,
+      "color_space": "grayscale",
+      "vector_extraction": {
+        "extract_text_layers": true,
+        "module": "web/src/lib/import/extract-pdf-text.ts",
+        "coordinate_matching": "mm_to_pixel_mapping",
+        "status": "active_text_layer"
+      }
+    },
+    "spatial_tiling": {
+      "enabled": true,
+      "tile_strategy": "vision_page_batches",
+      "module": "web/src/lib/import/pdf-pages-to-images.ts",
+      "padding_pixels": 50,
+      "exclude_regions": ["title_block", "legend_table", "dimension_borders"],
+      "status": "page_batch_approximation"
+    }
+  },
+  "computer_vision_stage": {
+    "description": "Geometric cues before LLM BOM. ONNX closet detector is staged; production currently uses PDF text dims + page vision batches + structural guards.",
+    "segmentation_engine": {
+      "engine_type": "onnx_runtime_node",
+      "model_path": "web/src/lib/import/models/closet-detector-v2.onnx",
+      "status": "planned",
+      "confidence_threshold": 0.82,
+      "classes_to_detect": [
+        "vertical_upright_panel",
+        "horizontal_shelf",
+        "drawer_front",
+        "clothes_hanging_tube",
+        "filler_strip"
+      ]
+    },
+    "spatial_scaling": {
+      "scale_detection_method": "vector_text_regex",
+      "module": "web/src/lib/import/hybrid-takeoff-accuracy.ts",
+      "fallback_default_scale": "1:20",
+      "measurement_unit": "mm",
+      "status": "active"
+    }
+  },
+  "semantic_llm_stage": {
+    "model_env": "OPENAI_MODEL",
+    "preferred_model": "gpt-6-astra",
+    "execution_mode": "chat_completions_vision_batches",
+    "two_pass": {
+      "enabled_for": "mobilstella_ai_bom",
+      "pass_a": "room_page_map",
+      "pass_b": "measured_bom_constrained_to_pass_a"
+    },
+    "parameters": {
+      "reasoning_effort_default": "high",
+      "max_completion_tokens": 16384,
+      "text_verbosity": "high"
+    },
+    "task_delegation": {
+      "input_payload": "page_images + pdf_text_layer_signals + room_map",
+      "ai_responsibility": "Classify rooms, map catalog SKUs, read callouts for finish/system family; do not invent sold prices.",
+      "negative_constraints": [
+        "Do not count raw items visually from lines as a substitute for labeled callouts when text exists.",
+        "Do not perform arithmetic or line addition for commercial totals.",
+        "Do not invent Italy sold $; commercial lock uses quotes/internal list.",
+        "Merge Elevation A+B of the same bedroom into one closets[] entry."
+      ]
+    }
+  },
+  "deterministic_pricing_engine": {
+    "runtime": "typescript_native",
+    "catalog_resolver": "web/src/lib/pricing",
+    "database_connector": {
+      "type": "in_repo_catalog",
+      "catalog_source": "mobilstella-kreo-2026 / scenika price lists",
+      "status": "active"
+    },
+    "price_calculation_rules": {
+      "allow_ai_override": false,
+      "base_currency": "USD",
+      "rounding_strategy": "catalog_native",
+      "apply_regional_tax_italy": false,
+      "commercial_lock_module": "web/src/lib/import/reconcile-design-to-billing.ts"
+    }
+  },
+  "post_processing_sanity_guardrails": {
+    "description": "Hard-coded programmatic boundary parameters to isolate visual compounding errors (e.g. Bedroom #3 over-count).",
+    "module": "web/src/lib/import/design-takeoff-guards.ts",
+    "rules": {
+      "max_uprights_per_linear_meter": 2.5,
+      "min_shelf_spacing_mm": 150,
+      "max_clothes_tubes_per_open_span": 2,
+      "max_uprights_vs_shelves_ratio": 2.5,
+      "per_room_cost_deviation_limit_pct": 15
+    },
+    "error_handling": {
+      "on_breach": "flag_human_review_queue",
+      "halt_pipeline": false,
+      "log_telemetry": true
+    }
+  },
+  "accuracy_reporting": {
+    "module": "web/src/lib/import/hybrid-takeoff-accuracy.ts",
+    "ui_shows_reliability_pct": true,
+    "never_claim_above_pct_without_cv_model": 92,
+    "human_review_fields": ["ai_completed", "human_todo", "human_review_queue"]
+  }
+}

@@ -24,11 +24,11 @@ const PANEL_BACK_Z = 18;
 /**
  * L-end (return wall) shelves.
  * SCENIKA `l` = size along the wall (+Z). Into-room depth = 510 system (480 mm board in 3D).
- * Scene box: width = into room (X), depth = along wall (Z) — see shelf-dimensions.ts.
+ * Scene box: width = into room (X), depth = along wall (Z) - see shelf-dimensions.ts.
  */
 export type ReturnShelfLayout = "uniform" | "fill-bay";
 export const RETURN_SHELF_LAYOUT: ReturnShelfLayout = "uniform";
-/** Catalog width L (mm) along the return wall — same on all three bays when uniform. */
+/** Catalog width L (mm) along the return wall - same on all three bays when uniform. */
 export const RETURN_SHELF_L_MM = 480;
 /** How far the shelf extends into the room (X); maps to depth_type 510 when 480. */
 export const RETURN_SHELF_INTO_ROOM_MM = 480;
@@ -53,7 +53,7 @@ function returnCornerZSplit(alongWallMm: number): number {
 }
 
 /**
- * Last bay on wall 1 (bay 3, x = 1800 mm) — ending shelf in 3D.
+ * Last bay on wall 1 (bay 3, x = 1800 mm) - ending shelf in 3D.
  * - "auto" = as wide as possible without hitting return shelves (~386 mm with defaults).
  * - 900 = full bay width (same as other bays; may overlap return shelves in the preview).
  */
@@ -61,7 +61,7 @@ export const WALL1_CORNER_SHELF_WIDTH_MM: number | "auto" = 900;
 /** "auto" = full 480 mm depth; lower = shorter into room at the corner (e.g. 497). */
 export const WALL1_CORNER_SHELF_DEPTH_MM: number | "auto" = 480;
 
-/** In 3D these stay in the estimate only — corner is in the panel frame; mirror is not a back panel. */
+/** In 3D these stay in the estimate only - corner is in the panel frame; mirror is not a back panel. */
 const ROLES_3D_SKIP: ReadonlySet<LineRole> = new Set([
   "footboard",
   "linear_filler",
@@ -112,7 +112,7 @@ function shelfCatalogWidth(panelMm: number): number {
   return 903;
 }
 
-/** Shelf span along the bay — never wider than the module (avoids bay-to-bay collision). */
+/** Shelf span along the bay - never wider than the module (avoids bay-to-bay collision). */
 function shelfSpanInBay(moduleMm: number): number {
   return Math.min(shelfCatalogWidth(moduleMm), moduleMm);
 }

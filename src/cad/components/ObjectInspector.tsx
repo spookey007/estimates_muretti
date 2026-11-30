@@ -77,7 +77,7 @@ export function ObjectInspector({
 
       {row?.code && (
         <p className="rounded bg-stone-100 px-2 py-1 font-mono text-[10px] text-stone-700">
-          {row.code} · {row.unit_price.toFixed(2)} × {row.quantity}
+          {row.code} · {row.unit_price.toFixed(2)} x {row.quantity}
         </p>
       )}
 

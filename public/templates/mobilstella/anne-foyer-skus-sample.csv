@@ -1,0 +1,24 @@
+project_name,Anne Benissan — Foyer SKU sample (Italy public EUR x 2.35)
+price_list_id,mobilstella-kreo-2026
+measurement_unit,mm
+measurement_basis,panel
+system,with_panels
+finish,melamine
+currency_display,USD
+line_id,room,role,quantity,height_mm,width_mm,depth_mm,side,depth_type,finish,product_code,notes
+L01,Foyer,product_code,2,,,,,,melamine,JS11I4X0,Back panel KREO
+L02,Foyer,product_code,4,,,,,,melamine,0A11TX00,Cut
+L03,Foyer,product_code,1,,,,,,melamine,JSP131X3,LH lat upright
+L04,Foyer,product_code,1,,,,,,melamine,JSP131X1,RH lat upright
+L05,Foyer,product_code,1,,,,,,melamine,JSP13AX0,Upright KREO
+L06,Foyer,product_code,4,,,,,,melamine,JS91MC40,Shelf KREO
+L07,Foyer,product_code,2,,,,,,melamine,JSP511C3,Brackets LH
+L08,Foyer,product_code,2,,,,,,melamine,JSP511C1,Brackets RH
+L09,Foyer,product_code,2,,,,,,melamine,JSP511C0,Brackets center
+L10,Foyer,product_code,2,,,,,,melamine,YP3QB140,Dynamo hang
+L11,Foyer,product_code,4,,,,,,melamine,YX37F3C0,Lamp Y.03
+L12,Foyer,product_code,1,,,,,,melamine,YXD171C0,Power 60W
+L13,Foyer,product_code,1,,,,,,melamine,CI1VMCZ0,Footboard
+L14,Foyer,product_code,1,,,,,,melamine,YX951100,Motion sensor
+L15,Foyer,product_code,2,,,,,,melamine,CAZZMZZ0,Generic panel
+L16,Foyer,product_code,1,,,,,,melamine,300000,Special / packing

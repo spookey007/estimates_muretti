@@ -46,6 +46,7 @@ import {
   flexySideLed,
 } from "@/data/flexy-led-2023-10";
 import { lookupProductCode } from "@/data/product-catalog-2023-10";
+import { buildMobilstellaEstimate } from "@/lib/engine/price-mobilstella";
 import {
   buildSurchargeLines,
   mergeAccuracy,
@@ -113,7 +114,7 @@ function manualReview(
     unit_price: 0,
     line_total: 0,
     accuracy: "manual_review",
-    warnings: [...warnings, "No catalog match — review manually"],
+    warnings: [...warnings, "No catalog match - review manually"],
     notes: line.notes,
     line_kind: "product",
     finish_applied: finish,
@@ -378,7 +379,7 @@ function priceLine(req: EstimateRequest, line: EstimateLineInput): PricedLine {
     case "hanging_drawer": {
       const variant = (line.drawer_variant ?? "3") as DrawerVariant;
       if (lMm === undefined) {
-        warnings.push("Width (l) required — use 803 or 903");
+        warnings.push("Width (l) required - use 803 or 903");
         return manualReview(line, inputMm, warnings, qty, finish);
       }
       const snappedL = snapUp(lMm, [...HANGING_DRAWER_WIDTHS]);
@@ -623,6 +624,10 @@ const NO_SURCHARGE_ROLES = new Set<LineRole>([
 ]);
 
 export function buildEstimate(request: EstimateRequest): EstimateResponse {
+  if (request.price_list_id === "mobilstella-kreo-2026") {
+    return buildMobilstellaEstimate(request);
+  }
+
   if (request.price_list_id !== PRICE_LIST_ID) {
     throw new Error(`Unsupported price_list_id: ${request.price_list_id}`);
   }

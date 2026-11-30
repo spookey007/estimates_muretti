@@ -3,7 +3,7 @@ import { L_WALL1_LENGTH_MM } from "@/cad/engine/scene/l-closet-layout";
 
 const PANEL_THICKNESS_MM = 18;
 
-/** Catalog panel width (L) — the long edge, not 18 mm thickness. */
+/** Catalog panel width (L) - the long edge, not 18 mm thickness. */
 export function panelCatalogLengthMm(dimensions: {
   width: number;
   depth: number;

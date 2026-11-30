@@ -18,6 +18,8 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/_next/")) return true;
   if (pathname === "/favicon.ico") return true;
   if (/\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$/i.test(pathname)) return true;
+  if (pathname === "/pdf.worker.min.mjs") return true;
+  if (pathname.startsWith("/samples/")) return true;
   return PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p));
 }
 

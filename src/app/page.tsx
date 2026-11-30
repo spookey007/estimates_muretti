@@ -7,6 +7,8 @@ import {
   TemplatePicker,
 } from "@/components/estimate/TemplatePicker";
 import { DesignPdfImport } from "@/components/import/DesignPdfImport";
+import { PlanStudio } from "@/components/takeoff/PlanStudio";
+import { VendorQuoteImport } from "@/components/import/VendorQuoteImport";
 import { MurettiLogo } from "@/components/MurettiLogo";
 import { createBlankRequest } from "@/lib/blank-estimate";
 import { buildEstimate } from "@/lib/engine/price";
@@ -14,8 +16,9 @@ import { parseCsvRequest } from "@/lib/parsers/parse-request";
 import type { EstimateRequest, EstimateResponse } from "@/lib/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 
-type NavTab = "blank" | "csv" | "pdf" | "help" | "workspace";
+type NavTab = "blank" | "csv" | "pdf" | "plans" | "billing" | "help" | "workspace";
 
 const panelMotion = {
   initial: { opacity: 0, y: 8 },
@@ -66,22 +69,31 @@ export default function Home() {
 
   const onEstimate = useCallback(async () => {
     if (!file) {
-      setError("Choose a CSV file first");
+      const msg = "Choose a CSV file first";
+      setError(msg);
+      toast.error(msg);
       return;
     }
     if (!file.name.toLowerCase().endsWith(".csv")) {
-      setError("Only CSV files are supported");
+      const msg = "Only CSV files are supported";
+      setError(msg);
+      toast.error(msg);
       return;
     }
     setLoading(true);
     setError(null);
+    toast.message("Loading CSV…");
     try {
       const text = await file.text();
-      const parsed = parseCsvRequest(text, { price_list_id: "scenika-2023-10" });
+      // Prefer price_list_id from CSV settings (e.g. mobilstella-kreo-2026).
+      const parsed = parseCsvRequest(text, {});
       setLoading(false);
+      toast.success("CSV loaded");
       await openWorkspace(parsed, "Loading CSV and calculating prices…");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      const msg = e instanceof Error ? e.message : "Unknown error";
+      setError(msg);
+      toast.error(msg);
       setLoading(false);
     }
   }, [file, openWorkspace]);
@@ -136,7 +148,9 @@ export default function Home() {
   }[] = [
     { id: "blank", title: "Blank", subtitle: "Start empty" },
     { id: "csv", title: "CSV", subtitle: "Upload file" },
-    { id: "pdf", title: "PDF (AI)", subtitle: "Import design" },
+    { id: "pdf", title: "PDF (AI)", subtitle: "From drawing" },
+    { id: "plans", title: "Plans", subtitle: "Markup & measure" },
+    { id: "billing", title: "Billing", subtitle: "Vendor quotes" },
     { id: "help", title: "Help", subtitle: "Templates" },
     {
       id: "workspace",
@@ -267,7 +281,7 @@ export default function Home() {
                         Selected:{" "}
                         <strong className="text-[var(--foreground)]">
                           {BLANK_TEMPLATES.find((t) => t.id === blankTemplateId)
-                            ?.name ?? "—"}
+                            ?.name ?? "-"}
                         </strong>
                       </p>
                       <button
@@ -334,6 +348,32 @@ export default function Home() {
                       onError={(msg) => setError(msg)}
                     />
                   </motion.div>
+                ) : navTab === "plans" ? (
+                  <motion.div key="plans" className="w-full min-w-0" {...panelMotion}>
+                    <PlanStudio
+                      onCreateEstimate={async (req) => {
+                        setFile(null);
+                        await openWorkspace(req, "Building estimate from the plan…");
+                      }}
+                    />
+                  </motion.div>
+                ) : navTab === "billing" ? (
+                  <motion.div
+                    key="billing"
+                    className="w-full min-w-0"
+                    {...panelMotion}
+                  >
+                    <VendorQuoteImport
+                      onImported={async (req) => {
+                        setFile(null);
+                        await openWorkspace(
+                          req,
+                          "Importing vendor quote…",
+                        );
+                      }}
+                      onError={(msg) => setError(msg)}
+                    />
+                  </motion.div>
                 ) : (
                   <motion.div
                     key="help"
@@ -341,57 +381,94 @@ export default function Home() {
                     {...panelMotion}
                   >
                     <div>
-                      <h2 className="text-base font-semibold">Templates & help</h2>
+                      <h2 className="text-base font-semibold">Templates</h2>
                       <p className="mt-1 text-sm text-[var(--muted)]">
-                        Download references before quoting.
+                        Sample files by catalog.
                       </p>
                     </div>
-                    <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-white">
-                      <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-medium">CSV template</p>
-                          <p className="text-xs text-[var(--muted)]">
-                            Empty spreadsheet with all columns
-                          </p>
-                        </div>
-                        <a
-                          href="/api/template"
-                          className="btn-secondary py-2 text-xs"
-                        >
-                          Download
-                        </a>
-                      </li>
-                      <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-medium">L-closet sample</p>
-                          <p className="text-xs text-[var(--muted)]">
-                            Full example CSV
-                          </p>
-                        </div>
-                        <a
-                          href="/muretti-estimate-sample-L-closet.csv"
-                          className="btn-secondary py-2 text-xs"
-                        >
-                          Download
-                        </a>
-                      </li>
-                      <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-medium">Column guide</p>
-                          <p className="text-xs text-[var(--muted)]">
-                            Field explanations (PDF)
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-secondary py-2 text-xs"
-                          onClick={downloadGuidePdf}
-                          disabled={guideLoading}
-                        >
-                          {guideLoading ? "Preparing…" : "Download"}
-                        </button>
-                      </li>
-                    </ul>
+
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                          SCENIKA
+                        </h3>
+                        <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-white">
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm font-medium">Blank CSV</p>
+                            <a
+                              href="/api/template"
+                              className="btn-secondary py-2 text-xs"
+                            >
+                              Download
+                            </a>
+                          </li>
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm font-medium">L-closet sample</p>
+                            <a
+                              href="/muretti-estimate-sample-L-closet.csv"
+                              className="btn-secondary py-2 text-xs"
+                            >
+                              Download
+                            </a>
+                          </li>
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm font-medium">Column guide</p>
+                            <button
+                              type="button"
+                              className="btn-secondary py-2 text-xs"
+                              onClick={downloadGuidePdf}
+                              disabled={guideLoading}
+                            >
+                              {guideLoading ? "Preparing…" : "Download"}
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div>
+                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                          Mobilstella
+                        </h3>
+                        <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-white">
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm font-medium">
+                              Multi-room SKU sample
+                            </p>
+                            <a
+                              href="/templates/mobilstella/anne-benissan-closets-laundry.csv"
+                              className="btn-secondary py-2 text-xs"
+                            >
+                              Download
+                            </a>
+                          </li>
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              <p className="text-sm font-medium">Room price CSV</p>
+                              <p className="text-xs text-[var(--muted)]">
+                                For Billing → Room CSV
+                              </p>
+                            </div>
+                            <a
+                              href="/templates/mobilstella/anne-internal-commercial.csv"
+                              className="btn-secondary py-2 text-xs"
+                            >
+                              Download
+                            </a>
+                          </li>
+                          <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm font-medium">
+                              Full proposal sample
+                            </p>
+                            <a
+                              href="/templates/mobilstella/anne-full-client-proposal.csv"
+                              className="btn-secondary py-2 text-xs"
+                            >
+                              Download
+                            </a>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>

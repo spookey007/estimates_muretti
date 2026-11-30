@@ -67,7 +67,7 @@ export function shoeRackEntry(
 
 export { SHOE_WIDTHS };
 
-/** Clothes tube on shelf (0TS) — fixed catalog height 845 mm. */
+/** Clothes tube on shelf (0TS) - fixed catalog height 845 mm. */
 export const CLOTHES_TUBE_HEIGHT = 845;
 
 const TUBE_PRICES: Record<string, { melamine: number; lacquered: number }> = {
@@ -129,7 +129,7 @@ export function hangingDrawerEntry(
 
 export const HANGING_DRAWER_WIDTHS = [803, 903];
 
-/** Hanging drawer unit (J) — wood (CL) or aluminium (CV). */
+/** Hanging drawer unit (J) - wood (CL) or aluminium (CV). */
 function simpleDrawerCode(
   system: System,
   material: DrawerMaterial,

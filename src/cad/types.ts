@@ -11,7 +11,7 @@ import type {
   System,
 } from "@/lib/types";
 
-/** Millimeters — X along wall, Y up, Z depth into room */
+/** Millimeters - X along wall, Y up, Z depth into room */
 export type Vec3 = [number, number, number];
 
 export type SceneObjectType =

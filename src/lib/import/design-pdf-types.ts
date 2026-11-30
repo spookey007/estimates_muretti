@@ -1,3 +1,4 @@
+import type { DesignTakeoffDocument } from "@/lib/import/design-takeoff-document";
 import type {
   EstimateLineInput,
   EstimateRequest,
@@ -47,6 +48,10 @@ export interface DesignPdfLinePayload {
 
 export interface DesignPdfImportResult {
   request: EstimateRequest;
+  /** Raw AI closets payload (before estimate flatten). */
+  payload?: DesignPdfImportPayload;
+  /** Canonical takeoff JSON for download / re-import. */
+  takeoff?: DesignTakeoffDocument;
   warnings: string[];
   import_notes?: string;
   closets: { room: string; lineCount: number }[];

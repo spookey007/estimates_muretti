@@ -1,6 +1,6 @@
 "use client";
 
-import { addLine, QUICK_ADD_ROLES } from "@/lib/blank-estimate";
+import { addLine, quickAddRolesForPriceList } from "@/lib/blank-estimate";
 import type { EstimateRequest, LineRole } from "@/lib/types";
 
 export function AddLineToolbar({
@@ -10,6 +10,9 @@ export function AddLineToolbar({
   request: EstimateRequest;
   onRequestChange: (next: EstimateRequest) => void;
 }) {
+  const roles = quickAddRolesForPriceList(request.price_list_id);
+  const isMobilstella = request.price_list_id === "mobilstella-kreo-2026";
+
   const add = (role: LineRole, defaults?: Parameters<typeof addLine>[2]) => {
     onRequestChange(addLine(request, role, defaults));
   };
@@ -22,21 +25,28 @@ export function AddLineToolbar({
             Add items
           </h3>
           <p className="text-xs leading-relaxed text-[var(--muted)]">
-            Add shelves, panels, and other parts — then edit sizes in the table.
+            {isMobilstella
+              ? "Add Mobilstella product codes or measured parts. Prices use list EUR x multiplier to USD."
+              : "Add SCENIKA roles (shelf, upright, panel, ...) and edit sizes in the table."}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => add("shelf")}
+          onClick={() =>
+            add(
+              isMobilstella ? "product_code" : "shelf",
+              isMobilstella ? { product_code: "JS91MC40" } : undefined,
+            )
+          }
           className="btn-primary shrink-0 py-2 text-xs sm:text-sm"
         >
           + Empty line
         </button>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        {QUICK_ADD_ROLES.map(({ role, label, defaults }) => (
+        {roles.map(({ role, label, defaults }) => (
           <button
-            key={role}
+            key={`${role}-${label}-${defaults?.product_code ?? ""}`}
             type="button"
             onClick={() => add(role, defaults)}
             className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:border-[#9eb0c2] hover:bg-white"
@@ -47,7 +57,7 @@ export function AddLineToolbar({
       </div>
       {request.lines.length === 0 && (
         <p className="mt-4 text-xs text-[var(--muted)]">
-          No lines yet — use a quick-add button above to get started.
+          No lines yet - use a quick-add button above to get started.
         </p>
       )}
     </div>

@@ -217,6 +217,29 @@ export function EstimateLinesTable({
           );
         },
       }),
+      columnHelper.accessor("product_code", {
+        header: "product_code",
+        size: 120,
+        cell: ({ row }) => {
+          const r = row.original;
+          if (r.role !== "product_code") {
+            return <span className="text-[10px] text-stone-400">-</span>;
+          }
+          return (
+            <EditableTextInput
+              lineId={r.line_id}
+              compact
+              value={r.product_code ?? ""}
+              placeholder="SKU"
+              onCommit={(v) =>
+                onChange(r.line_id, {
+                  product_code: v.trim().toUpperCase() || undefined,
+                })
+              }
+            />
+          );
+        },
+      }),
       columnHelper.accessor("notes", {
         header: "notes",
         size: 140,
@@ -404,7 +427,7 @@ export function EstimateLinesTable({
                 colSpan={columns.length}
                 className="px-4 py-8 text-center text-sm text-stone-500"
               >
-                No lines yet — use Add items above to create your estimate.
+                No lines yet - use Add items above to create your estimate.
               </td>
             </tr>
           ) : (

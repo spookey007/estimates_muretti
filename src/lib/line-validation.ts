@@ -71,7 +71,7 @@ export function validateHeight(role: LineRole, raw: string): FieldValidation {
     return { valid: true, warn: true, message: "Not used for this role" };
   }
   if (n === undefined) return { valid: false, message: "Height required" };
-  if (n <= 0 || n > 4000) return { valid: false, message: "1–4000 mm" };
+  if (n <= 0 || n > 4000) return { valid: false, message: "1-4000 mm" };
 
   if (role === "mirror" && !MIRROR_H.includes(n)) {
     return {
@@ -90,7 +90,7 @@ export function validateHeight(role: LineRole, raw: string): FieldValidation {
     return {
       valid: true,
       warn: true,
-      message: `Custom height — catalog: ${UPRIGHT_HEIGHTS.join(", ")} mm`,
+      message: `Custom height - catalog: ${UPRIGHT_HEIGHTS.join(", ")} mm`,
     };
   }
   return { valid: true };
@@ -106,25 +106,25 @@ export function validateWidth(role: LineRole, raw: string): FieldValidation {
   if (n === undefined) return { valid: false, message: "Width required" };
 
   if (role === "shelf" || role === "shoe_rack") {
-    if (n <= 0 || n > 3500) return { valid: false, message: "1–3500 mm" };
+    if (n <= 0 || n > 3500) return { valid: false, message: "1-3500 mm" };
     if (n < SHELF_WIDTH_MIN || n > SHELF_WIDTH_MAX) {
       return {
         valid: true,
         warn: true,
-        message: `Outside PDF shelf range ${SHELF_WIDTH_MIN}–${SHELF_WIDTH_MAX} mm — verify pricing`,
+        message: `Outside PDF shelf range ${SHELF_WIDTH_MIN}-${SHELF_WIDTH_MAX} mm - verify pricing`,
       };
     }
     if (!isCatalogValue(role, "l", n)) {
       return {
         valid: true,
         warn: true,
-        message: `Custom width — stock: ${SHELF_WIDTHS.join(", ")} mm (+cut if needed)`,
+        message: `Custom width - stock: ${SHELF_WIDTHS.join(", ")} mm (+cut if needed)`,
       };
     }
     return { valid: true };
   }
 
-  if (n <= 0 || n > 3500) return { valid: false, message: "1–3500 mm" };
+  if (n <= 0 || n > 3500) return { valid: false, message: "1-3500 mm" };
 
   if (
     (role === "back_panel" || role === "linear_filler") &&
@@ -133,7 +133,7 @@ export function validateWidth(role: LineRole, raw: string): FieldValidation {
     return {
       valid: true,
       warn: true,
-      message: `Custom — catalog panels: ${BACK_PANEL_WIDTHS.join(", ")} mm`,
+      message: `Custom - catalog panels: ${BACK_PANEL_WIDTHS.join(", ")} mm`,
     };
   }
   if (role === "mirror" && !MIRROR_L.includes(n)) {
@@ -144,7 +144,7 @@ export function validateWidth(role: LineRole, raw: string): FieldValidation {
     };
   }
   if (role === "footboard" && (n < 100 || n > 3000)) {
-    return { valid: false, message: "100–3000 mm" };
+    return { valid: false, message: "100-3000 mm" };
   }
   return { valid: true };
 }

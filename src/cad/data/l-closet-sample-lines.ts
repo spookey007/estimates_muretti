@@ -1,6 +1,6 @@
 import type { EstimateLineInput } from "@/lib/types";
 
-/** SCENIKA L-shaped walk-in — matches `muretti-estimate-sample-L-closet.csv`. */
+/** SCENIKA L-shaped walk-in - matches `muretti-estimate-sample-L-closet.csv`. */
 export const L_CLOSET_SAMPLE_LINES: EstimateLineInput[] = [
   {
     line_id: "L01",

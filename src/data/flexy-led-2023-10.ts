@@ -3,7 +3,7 @@
  */
 import type { PriceEntry } from "@/data/scenika-2023-10";
 
-/** Shelf LED bars (0LR) — single price column. */
+/** Shelf LED bars (0LR) - single price column. */
 const SHELF_LED: Record<number, PriceEntry> = {
   483: { code: "0LR1300", melamine: 60, lacquered: 60 },
   643: { code: "0LR1500", melamine: 60, lacquered: 60 },
@@ -11,7 +11,7 @@ const SHELF_LED: Record<number, PriceEntry> = {
   903: { code: "0LR1700", melamine: 60, lacquered: 60 },
 };
 
-/** Drawer LED bars (0LC) — width reduced by 36 mm vs shelf. */
+/** Drawer LED bars (0LC) - width reduced by 36 mm vs shelf. */
 const DRAWER_LED: Record<number, PriceEntry> = {
   447: { code: "0LC1300", melamine: 60, lacquered: 60 },
   607: { code: "0LC1500", melamine: 60, lacquered: 60 },

@@ -6,7 +6,7 @@ import type { PriceEntry } from "@/data/scenika-2023-10";
 
 /** Codes with a single list price (both finishes). */
 export const PRODUCT_BY_CODE: Record<string, PriceEntry> = {
-  // Door / closing samples — add rows from PDF as you validate quotes
+  // Door / closing samples - add rows from PDF as you validate quotes
   LAOPBA: { code: "LAOPBA", melamine: 383, lacquered: 383 },
 };
 

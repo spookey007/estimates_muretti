@@ -157,6 +157,20 @@ export function EstimateLineCard({
                 <DepthSelect row={row} onChange={onChange} />
               </Field>
             </div>
+            {row.role === "product_code" ? (
+              <Field label="product_code" full>
+                <EditableTextInput
+                  lineId={id}
+                  placeholder="ANNE-FOYER-MEL / JS91MC40"
+                  value={row.product_code ?? ""}
+                  onCommit={(v) =>
+                    onChange(id, {
+                      product_code: v.trim().toUpperCase() || undefined,
+                    })
+                  }
+                />
+              </Field>
+            ) : null}
             <Field label="notes" full>
               <EditableNotesInput
                 lineId={id}
@@ -170,7 +184,7 @@ export function EstimateLineCard({
 
         <section className="rounded-lg bg-stone-50 p-4">
           <h4 className="mb-3 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-            SCENIKA result
+            Catalog result
           </h4>
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div className="min-w-0">

@@ -101,9 +101,9 @@ export function ClosetDesigner({
       <div className="border-b border-stone-200 px-4 py-3 sm:px-5">
         <h3 className="text-base font-semibold text-stone-900">Walk-in closet designer</h3>
         <p className="mt-1 text-xs leading-relaxed text-stone-600">
-          <strong>1.</strong> Pick a part (A–J) from the palette.{" "}
+          <strong>1.</strong> Pick a part (A-J) from the palette.{" "}
           <strong>2.</strong> Click a bay on the diagram (or drag onto it).{" "}
-          <strong>3.</strong> Set sizes in the panel on the right — same fields as the CSV.
+          <strong>3.</strong> Set sizes in the panel on the right - same fields as the CSV.
         </p>
       </div>
 
@@ -546,7 +546,7 @@ function LinePropertiesPanel({
 
       {row.code && (
         <p className="rounded bg-stone-100 px-2 py-1.5 font-mono text-[10px] text-stone-700">
-          {row.code} · {row.unit_price.toFixed(2)} EUR × {row.quantity}
+          {row.code} · {row.unit_price.toFixed(2)} EUR x {row.quantity}
         </p>
       )}
 

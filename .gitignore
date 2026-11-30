@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Copied from pdfjs-dist on npm install
+/public/pdf.worker.min.mjs
+
+# Local training / vendor datasets (sibling folder if monorepo root)
+../additional_data/
+additional_data/
+tmp/
+tmp/

@@ -33,7 +33,19 @@ const SETTING_KEYS = new Set([
   "finish",
   "price_list_id",
   "currency_display",
+  "include_install",
+  "install_usd",
+  "commercial_profile_id",
 ]);
+
+function parseBool(v: string | boolean | undefined | null): boolean | undefined {
+  if (v == null || v === "") return undefined;
+  if (typeof v === "boolean") return v;
+  const t = String(v).trim().toLowerCase();
+  if (["1", "true", "yes", "y"].includes(t)) return true;
+  if (["0", "false", "no", "n"].includes(t)) return false;
+  return undefined;
+}
 
 function num(v: unknown): number | undefined {
   if (v === undefined || v === null || v === "") return undefined;
@@ -138,6 +150,14 @@ export function parseCsvRequest(
       throw new Error(`Row ${i + 1}: unknown or missing role "${role}"`);
     }
     const finishCol = idx("finish") >= 0 ? parseFinish(cols[idx("finish")]) : undefined;
+    const vendorRaw = (cols[idx("vendor")] || "").trim().toLowerCase();
+    const vendor =
+      vendorRaw === "mobilstella" ||
+      vendorRaw === "mittel" ||
+      vendorRaw === "dallagnese" ||
+      vendorRaw === "other"
+        ? vendorRaw
+        : undefined;
     rows.push({
       line_id: cols[idx("line_id")] || `L${rows.length + 1}`,
       room: cols[idx("room")] || undefined,
@@ -151,6 +171,8 @@ export function parseCsvRequest(
       finish: finishCol,
       notes: cols[idx("notes")] || undefined,
       product_code: cols[idx("product_code")] || undefined,
+      list_price_eur: num(cols[idx("list_price_eur")]),
+      vendor,
       drawer_variant:
         (cols[idx("drawer_variant")] as EstimateLineInput["drawer_variant"]) || undefined,
       drawer_material:
@@ -167,6 +189,11 @@ export function parseCsvRequest(
 
   const project_name =
     settings.project_name || meta.project_name || "Uploaded project";
+
+  const includeInstall =
+    parseBool(settings.include_install) ?? parseBool(meta.include_install);
+  const installUsd =
+    num(settings.install_usd) ?? num(meta.install_usd);
 
   return {
     schema_version: "1.0",
@@ -187,6 +214,10 @@ export function parseCsvRequest(
     finish:
       (settings.finish as EstimateRequest["finish"]) || meta.finish || "melamine",
     currency_display: settings.currency_display || meta.currency_display || "EUR",
+    commercial_profile_id:
+      settings.commercial_profile_id || meta.commercial_profile_id,
+    include_install: includeInstall,
+    install_usd: installUsd,
     lines: rows,
   };
 }

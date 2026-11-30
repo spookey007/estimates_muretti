@@ -1,6 +1,6 @@
 import type { EstimateLineInput } from "@/lib/types";
 
-/** L-shaped shell — back panels only (with_panels system), no shelves/uprights. */
+/** L-shaped shell - back panels only (with_panels system), no shelves/uprights. */
 export const L_CLOSET_PANELS_ONLY_LINES: EstimateLineInput[] = [
   {
     line_id: "P01",

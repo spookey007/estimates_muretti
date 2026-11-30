@@ -12,14 +12,15 @@ export function CADInteractionHelp() {
       <p className="font-semibold text-stone-800">3D controls</p>
       <ul className="mt-1 list-inside list-disc space-y-0.5">
         <li>
-          <strong>Click</strong> part → inspector (stays selected while you orbit)
+          <strong>Click</strong> part to open inspector (stays selected while you
+          orbit)
         </li>
         <li>
-          <strong>Double-click</strong> →{" "}
+          <strong>Double-click</strong> for{" "}
           {preferredGizmoMode === "rotate" ? "rotate" : "move"} gizmo
         </li>
         <li>
-          Pick <strong>Move</strong> or <strong>Rotate</strong> first — double-click uses
+          Pick <strong>Move</strong> or <strong>Rotate</strong> first - double-click uses
           that mode
         </li>
         <li>
@@ -32,12 +33,12 @@ export function CADInteractionHelp() {
       </ul>
       {selectedId && !gizmoMode && (
         <p className="mt-1.5 text-amber-800">
-          Tip: orbit the view freely — selection is kept until you clear it or pick
+          Tip: orbit the view freely - selection is kept until you clear it or pick
           another part.
         </p>
       )}
       {gizmoMode === "rotate" && (
-        <p className="mt-1.5 text-amber-800">Drag rotation rings — Y snaps to 90°.</p>
+        <p className="mt-1.5 text-amber-800">Drag rotation rings - Y snaps to 90°.</p>
       )}
     </div>
   );

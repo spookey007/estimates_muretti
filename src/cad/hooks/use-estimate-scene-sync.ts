@@ -84,7 +84,7 @@ export function useEstimateSceneSync(request: EstimateRequest) {
   ]);
 }
 
-/** Call after scene pushed estimate to parent — prevents immediate re-import loop. */
+/** Call after scene pushed estimate to parent - prevents immediate re-import loop. */
 export function markScenePushedToEstimate(lines: EstimateRequest["lines"]) {
   const fp = linesFingerprint(lines);
   useSceneStore.setState({ lastPushedFingerprint: fp });

@@ -6,7 +6,7 @@ import {
 } from "@/cad/engine/scene/l-closet-layout";
 import { MM_PER_UNIT } from "@/cad/types";
 
-/** Floor plan guide — L footprint matching SCENIKA bays. */
+/** Floor plan guide - L footprint matching SCENIKA bays. */
 export function LShapeFloorOutline() {
   const w1 = L_WALL1_LENGTH_MM * MM_PER_UNIT;
   const ret = L_RETURN_LENGTH_MM * MM_PER_UNIT;
