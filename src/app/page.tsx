@@ -8,6 +8,8 @@ import {
 } from "@/components/estimate/TemplatePicker";
 import { DesignPdfImport } from "@/components/import/DesignPdfImport";
 import { PlanStudio } from "@/components/takeoff/PlanStudio";
+import { OnScreenTakeoff } from "@/components/ost/OnScreenTakeoff";
+import { Icon, type IconName } from "@/components/ost/icons";
 import { VendorQuoteImport } from "@/components/import/VendorQuoteImport";
 import { MurettiLogo } from "@/components/MurettiLogo";
 import { createBlankRequest } from "@/lib/blank-estimate";
@@ -15,17 +17,29 @@ import { buildEstimate } from "@/lib/engine/price";
 import { parseCsvRequest } from "@/lib/parsers/parse-request";
 import type { EstimateRequest, EstimateResponse } from "@/lib/types";
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-type NavTab = "blank" | "csv" | "pdf" | "plans" | "billing" | "help" | "workspace";
+type NavTab = "blank" | "csv" | "pdf" | "plans" | "takeoff" | "billing" | "help" | "workspace";
+
+const menuEase = [0.22, 1, 0.36, 1] as const;
 
 const panelMotion = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -6 },
-  transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] as const },
+  transition: { duration: 0.25, ease: menuEase },
 };
+
+function subscribeNavWide(onChange: () => void) {
+  const query = window.matchMedia("(min-width: 1024px)");
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function navWideSnapshot() {
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,6 +51,9 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<EstimateRequest | null>(null);
   const [navTab, setNavTab] = useState<NavTab>("blank");
+  const [navOpen, setNavOpen] = useState(false);
+  const [navMoved, setNavMoved] = useState(false);
+  const navWide = useSyncExternalStore(subscribeNavWide, navWideSnapshot, () => false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [guideLoading, setGuideLoading] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
@@ -144,20 +161,23 @@ export default function Home() {
     id: NavTab;
     title: string;
     subtitle: string;
+    icon: IconName;
     hidden?: boolean;
   }[] = [
-    { id: "blank", title: "Blank", subtitle: "Start empty" },
-    { id: "csv", title: "CSV", subtitle: "Upload file" },
-    { id: "pdf", title: "PDF (AI)", subtitle: "From drawing" },
-    { id: "plans", title: "Plans", subtitle: "Markup & measure" },
-    { id: "billing", title: "Billing", subtitle: "Vendor quotes" },
-    { id: "help", title: "Help", subtitle: "Templates" },
+    { id: "blank", title: "Blank", subtitle: "Start empty", icon: "sheet" },
+    { id: "csv", title: "CSV", subtitle: "Upload file", icon: "table" },
+    { id: "pdf", title: "PDF (AI)", subtitle: "From drawing", icon: "spark" },
+    { id: "plans", title: "Plans", subtitle: "Markup & measure", icon: "ruler" },
+    { id: "takeoff", title: "Takeoff", subtitle: "On-screen", icon: "pen" },
+    { id: "billing", title: "Billing", subtitle: "Vendor quotes", icon: "note" },
+    { id: "help", title: "Help", subtitle: "Templates", icon: "message" },
     {
       id: "workspace",
       title: "Workspace",
       subtitle: hasEstimate
         ? request?.project_name?.trim() || "Open estimate"
         : "After you start",
+      icon: "folder",
       hidden: !hasEstimate && !transitioning,
     },
   ];
@@ -174,42 +194,78 @@ export default function Home() {
 
       <main className="mx-auto w-full max-w-[min(100%,1920px)] min-w-0 px-3 py-4 sm:px-6 sm:py-6">
         <section className="panel overflow-visible">
-          <div className="grid gap-0 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <aside className="border-b border-[var(--border)] bg-[#eef2f6]/80 lg:border-b-0 lg:border-r">
-              <div className="hidden border-b border-[var(--border)] bg-[var(--brand-ink)] px-5 py-6 lg:block">
-                <MurettiLogo size="md" />
-                <p className="mt-3 text-xs leading-relaxed text-white/55">
-                  SCENIKA pricing workspace
-                </p>
+          <div className="grid gap-0 lg:grid-cols-[auto_minmax(0,1fr)]">
+            <motion.aside
+              className={`w-full overflow-hidden border-b border-[var(--border)] bg-[#eef2f6]/80 lg:border-b-0 lg:border-r ${navOpen ? "lg:w-[220px]" : "lg:w-[3.25rem]"}`}
+              initial={false}
+              animate={navWide ? { width: navOpen ? 220 : 52 } : { width: "100%" }}
+              transition={{ duration: navMoved ? 0.28 : 0, ease: menuEase }}
+            >
+              <div className={`flex items-center border-b border-[var(--border)] px-1.5 py-1.5 ${navOpen ? "justify-end" : "justify-center"}`}>
+                <motion.button
+                  type="button"
+                  aria-expanded={navOpen}
+                  aria-label={navOpen ? "Collapse menu" : "Expand menu"}
+                  title={navOpen ? "Collapse menu" : "Expand menu"}
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.94 }}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded text-[var(--primary)] hover:bg-white"
+                  onClick={() => { setNavMoved(true); setNavOpen((open) => !open); }}
+                >
+                  <motion.span animate={{ rotate: navOpen ? 0 : 180 }} transition={{ duration: 0.28, ease: menuEase }} className="inline-flex">
+                    <Icon name="chevronLeft" />
+                  </motion.span>
+                </motion.button>
               </div>
               <nav
-                className="flex gap-1 overflow-x-auto p-2 lg:sticky lg:top-[3.5rem] lg:max-h-[calc(100vh-3.5rem)] lg:flex-col lg:overflow-y-auto lg:p-3"
+                className={`flex gap-1 overflow-x-auto p-1.5 lg:sticky lg:top-[3.5rem] lg:max-h-[calc(100vh-3.5rem)] lg:flex-col lg:overflow-y-auto ${navOpen ? "lg:p-3" : "lg:items-center lg:px-1"}`}
                 aria-label="Estimate methods"
               >
                 {sidebarItems
                   .filter((item) => !item.hidden)
-                  .map((item) => (
-                    <button
+                  .map((item, index) => (
+                    <motion.button
                       key={item.id}
                       type="button"
                       role="tab"
                       aria-selected={navTab === item.id}
-                      className="tab-btn min-w-[7.5rem] shrink-0 lg:min-w-0"
+                      aria-label={item.title}
+                      title={`${item.title}. ${item.subtitle}`}
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.22, delay: index * 0.03, ease: menuEase }}
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`tab-btn inline-flex shrink-0 items-center gap-2 ${navOpen ? "min-w-[7.5rem] lg:min-w-0" : "h-10 w-10 justify-center !px-0 !py-0"}`}
                       onClick={() => {
                         setNavTab(item.id);
                         setError(null);
                       }}
                     >
-                      <span className="block">{item.title}</span>
-                      <span className="mt-0.5 block text-xs font-normal opacity-80">
-                        {item.subtitle}
-                      </span>
-                    </button>
+                      <Icon name={item.icon} className="h-4 w-4 shrink-0" />
+                      <AnimatePresence initial={false}>
+                        {navOpen ? (
+                          <motion.span
+                            key="label"
+                            initial={{ opacity: 0, width: 0 }}
+                            animate={{ opacity: 1, width: "auto" }}
+                            exit={{ opacity: 0, width: 0 }}
+                            transition={{ duration: 0.22, ease: menuEase }}
+                            className="min-w-0 overflow-hidden text-left"
+                          >
+                            <span className="block whitespace-nowrap">{item.title}</span>
+                            <span className="mt-0.5 block whitespace-nowrap text-xs font-normal opacity-80">
+                              {item.subtitle}
+                            </span>
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
+                    </motion.button>
                   ))}
               </nav>
-            </aside>
+            </motion.aside>
 
-            <div className="relative min-w-0 max-w-full overflow-x-hidden p-4 sm:p-6 lg:p-7">
+            <div className={`relative min-w-0 max-w-full overflow-x-hidden ${navTab === "takeoff" ? "p-2 sm:p-3" : "p-4 sm:p-6 lg:p-7"}`}>
               <AnimatePresence mode="wait">
                 {transitioning ? (
                   <motion.div
@@ -356,6 +412,10 @@ export default function Home() {
                         await openWorkspace(req, "Building estimate from the plan…");
                       }}
                     />
+                  </motion.div>
+                ) : navTab === "takeoff" ? (
+                  <motion.div key="takeoff" className="w-full min-w-0" {...panelMotion}>
+                    <OnScreenTakeoff />
                   </motion.div>
                 ) : navTab === "billing" ? (
                   <motion.div

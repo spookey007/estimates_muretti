@@ -1,0 +1,1931 @@
+{
+  "id": "demo-riverside-clinic",
+  "name": "Two-bedroom house",
+  "jobNo": "DEMO-1400",
+  "estimator": "Demo estimator",
+  "client": "Home project",
+  "location": "Sample plan",
+  "bidDate": "2026-11-20",
+  "dueDate": "2026-12-18",
+  "notes": "Studied from the public-domain Innerscene drawing “Two-bedroom two-bath house with one-car garage” (CC0): 14 × 11 m, living/dining 29.9 m², kitchen 24.9 m², garage 18.9 m², overall height 3.60 m. The CAD file itself is not in this bid. Rooms are traced to those sizes at 1:50. Prices are sample allowances, not a quote.",
+  "currency": "USD",
+  "markupPercent": 10,
+  "decimals": 2,
+  "unitSystem": "metric",
+  "typicals": "none",
+  "planFileName": "",
+  "statusId": "bidding",
+  "estimatorId": "",
+  "excelSheet": "Two-bedroom house",
+  "createdAt": "2026-11-20T15:00:00.000Z",
+  "updatedAt": "2026-11-20T15:00:00.000Z",
+  "pages": [
+    {
+      "width": 1215.455,
+      "height": 857.3149999999999,
+      "pdfPageIndex": null,
+      "scale": {
+        "label": "1:50",
+        "style": "metric",
+        "pointsPerUnit": 56.69,
+        "verified": true
+      },
+      "areaId": "area-house",
+      "folder": "Architectural",
+      "repeats": 1,
+      "repeatAreaIds": [],
+      "overlayPageId": "",
+      "pageSize": "A3",
+      "id": "page-floor",
+      "name": "Floor plan",
+      "sheet": "A1.1"
+    },
+    {
+      "width": 1215.455,
+      "height": 857.3149999999999,
+      "pdfPageIndex": null,
+      "scale": {
+        "label": "1:50",
+        "style": "metric",
+        "pointsPerUnit": 56.69,
+        "verified": true
+      },
+      "areaId": "area-house",
+      "folder": "Architectural",
+      "repeats": 1,
+      "repeatAreaIds": [],
+      "overlayPageId": "",
+      "pageSize": "A3",
+      "id": "page-roof",
+      "name": "Roof plan",
+      "sheet": "A1.2"
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer-takeoff",
+      "name": "Takeoff",
+      "color": "#2563eb",
+      "visible": true,
+      "locked": false,
+      "system": true
+    },
+    {
+      "id": "layer-annotation",
+      "name": "Annotation",
+      "color": "#334155",
+      "visible": true,
+      "locked": false,
+      "system": true
+    },
+    {
+      "id": "layer-zones",
+      "name": "Zones",
+      "color": "#7c3aed",
+      "visible": true,
+      "locked": false,
+      "system": true
+    },
+    {
+      "id": "layer-arch",
+      "name": "Architectural",
+      "color": "#334155",
+      "visible": true,
+      "locked": false,
+      "system": false
+    },
+    {
+      "id": "layer-structure",
+      "name": "Structural",
+      "color": "#b45309",
+      "visible": true,
+      "locked": false,
+      "system": false
+    },
+    {
+      "id": "layer-roof",
+      "name": "Roofing",
+      "color": "#9a3412",
+      "visible": true,
+      "locked": false,
+      "system": false
+    }
+  ],
+  "conditions": [
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "Centerline of the 14 m × 11 m house and the 3.5 m × 5.4 m garage.",
+      "height": 2.7,
+      "thickness": 0.2,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "length",
+      "quantity2": "areaBothSides",
+      "quantity3": "",
+      "unit1": "m",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 95,
+      "priceLabor": 72,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C12",
+      "id": "cond-exterior",
+      "style": "linear",
+      "name": "Exterior wall, 2.7 m",
+      "number": "1",
+      "type": "Walls",
+      "folder": "06 10 00",
+      "layerId": "layer-arch",
+      "color": "#1e293b"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0.1,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "length",
+      "quantity2": "areaBothSides",
+      "quantity3": "",
+      "unit1": "m",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 42,
+      "priceLabor": 38,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C13",
+      "id": "cond-partition",
+      "style": "linear",
+      "name": "Interior wall, 2.7 m",
+      "number": "2",
+      "type": "Walls",
+      "folder": "09 20 00",
+      "layerId": "layer-arch",
+      "color": "#475569"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "The published building height is 3.60 m, which is the 2.70 m wall plus this parapet.",
+      "height": 0.9,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "length",
+      "quantity2": "areaSingleSide",
+      "quantity3": "",
+      "unit1": "m",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 48,
+      "priceLabor": 36,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C14",
+      "id": "cond-parapet",
+      "style": "linear",
+      "name": "Roof parapet, 0.9 m",
+      "number": "3",
+      "type": "Roof",
+      "folder": "07 50 00",
+      "layerId": "layer-roof",
+      "color": "#7c2d12"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "Traced to the published 29.9 m² living and dining room.",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 46,
+      "priceLabor": 22,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C15",
+      "id": "cond-living",
+      "style": "area",
+      "name": "Living and dining floor",
+      "number": "4",
+      "type": "Floors",
+      "folder": "09 64 00",
+      "layerId": "layer-arch",
+      "color": "#d4a574"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "Traced to the published 24.9 m² kitchen.",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 58,
+      "priceLabor": 28,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C16",
+      "id": "cond-kitchen",
+      "style": "area",
+      "name": "Kitchen floor",
+      "number": "5",
+      "type": "Floors",
+      "folder": "09 30 00",
+      "layerId": "layer-arch",
+      "color": "#e7d7c1"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 46,
+      "priceLabor": 22,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C17",
+      "id": "cond-beds",
+      "style": "area",
+      "name": "Bedroom floor",
+      "number": "6",
+      "type": "Floors",
+      "folder": "09 64 00",
+      "layerId": "layer-arch",
+      "color": "#e7c8a0"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 62,
+      "priceLabor": 34,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C18",
+      "id": "cond-bath",
+      "style": "area",
+      "name": "Bathroom tile",
+      "number": "7",
+      "type": "Floors",
+      "folder": "09 30 00",
+      "layerId": "layer-arch",
+      "color": "#bfdbfe"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "3.5 m × 5.4 m, the published 18.9 m² garage.",
+      "height": 2.7,
+      "thickness": 0.1,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "volume",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "m3",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 38,
+      "priceLabor": 18,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C19",
+      "id": "cond-garage",
+      "style": "area",
+      "name": "Garage slab",
+      "number": "8",
+      "type": "Floors",
+      "folder": "03 30 00",
+      "layerId": "layer-structure",
+      "color": "#a8a29e"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 32,
+      "priceLabor": 18,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C20",
+      "id": "cond-roof",
+      "style": "area",
+      "name": "Flat roof membrane",
+      "number": "9",
+      "type": "Roof",
+      "folder": "07 50 00",
+      "layerId": "layer-roof",
+      "color": "#c2410c"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "count",
+      "quantity2": "shapeArea",
+      "quantity3": "",
+      "unit1": "EA",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 220,
+      "priceLabor": 90,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C21",
+      "id": "cond-door",
+      "style": "count",
+      "name": "Interior door, 0.9 m",
+      "number": "10",
+      "type": "Openings",
+      "folder": "08 10 00",
+      "layerId": "layer-arch",
+      "color": "#9f1239"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "count",
+      "quantity2": "shapeArea",
+      "quantity3": "",
+      "unit1": "EA",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rhDoor",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 480,
+      "priceLabor": 140,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C22",
+      "id": "cond-entry",
+      "style": "count",
+      "name": "Front door, 0.9 m",
+      "number": "11",
+      "type": "Openings",
+      "folder": "08 10 00",
+      "layerId": "layer-arch",
+      "color": "#881337"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "count",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "EA",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 2.4,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 980,
+      "priceLabor": 260,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C23",
+      "id": "cond-overhead",
+      "style": "count",
+      "name": "Garage door, 2.4 m",
+      "number": "12",
+      "type": "Openings",
+      "folder": "08 30 00",
+      "layerId": "layer-arch",
+      "color": "#44403c"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "count",
+      "quantity2": "shapeArea",
+      "quantity3": "",
+      "unit1": "EA",
+      "unit2": "m2",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "window1",
+      "shapeW": 1.2,
+      "shapeH": 1.2,
+      "parentConditionId": "cond-exterior",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 310,
+      "priceLabor": 95,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "C24",
+      "id": "cond-window",
+      "style": "attachment",
+      "name": "Window, 1.2 m",
+      "number": "13",
+      "type": "Openings",
+      "folder": "08 50 00",
+      "layerId": "layer-arch",
+      "color": "#0369a1"
+    },
+    {
+      "pattern": "solid",
+      "patternSpacing": 12,
+      "notes": "Drawn on the Side terrace alternate. It stays out of the base total until that alternate is accepted.",
+      "height": 2.7,
+      "thickness": 0,
+      "slopeRise": 0,
+      "slopeRun": 12,
+      "quantity1": "area",
+      "quantity2": "",
+      "quantity3": "",
+      "unit1": "m2",
+      "unit2": "EA",
+      "unit3": "EA",
+      "roundTo": 0,
+      "dropLength": 0,
+      "manualLength": false,
+      "connect": false,
+      "connectTolerance": 0.15,
+      "trim": false,
+      "curved": false,
+      "grid": false,
+      "tileW": 0.6,
+      "tileH": 0.6,
+      "gap": 0,
+      "shape": "rectangle",
+      "shapeW": 0.9,
+      "shapeH": 2.1,
+      "parentConditionId": "",
+      "backoutFromParent": false,
+      "snapToGrid": false,
+      "priceMaterial": 42,
+      "priceLabor": 20,
+      "priceSub": 0,
+      "manualQty1": null,
+      "excelCell": "",
+      "id": "cond-terrace",
+      "style": "area",
+      "name": "Side terrace",
+      "number": "14",
+      "type": "Floors",
+      "folder": "32 10 00",
+      "layerId": "layer-structure",
+      "color": "#a8a29e"
+    }
+  ],
+  "objects": [
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-exterior",
+      "conditionId": "cond-exterior",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 268.41499999999996,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 362.12600000000003
+        },
+        {
+          "x": 70,
+          "y": 362.12600000000003
+        },
+        {
+          "x": 70,
+          "y": 56
+        },
+        {
+          "x": 863.66,
+          "y": 56
+        },
+        {
+          "x": 863.66,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-beds",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 268.41499999999996,
+          "y": 282.76
+        },
+        {
+          "x": 863.66,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-bed1",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 546.196,
+          "y": 56
+        },
+        {
+          "x": 546.196,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-bed2",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 659.576,
+          "y": 56
+        },
+        {
+          "x": 659.576,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-baths",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 546.196,
+          "y": 169.38
+        },
+        {
+          "x": 659.576,
+          "y": 169.38
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-living",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 268.41499999999996,
+          "y": 365.5274
+        },
+        {
+          "x": 863.66,
+          "y": 365.5274
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-kitchen",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 574.5409999999999,
+          "y": 365.5274
+        },
+        {
+          "x": 574.5409999999999,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-wall-entry",
+      "conditionId": "cond-partition",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 574.5409999999999,
+          "y": 402.9428
+        },
+        {
+          "x": 863.66,
+          "y": 402.9428
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-living",
+      "conditionId": "cond-living",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 268.41499999999996,
+          "y": 365.5274
+        },
+        {
+          "x": 574.5409999999999,
+          "y": 365.5274
+        },
+        {
+          "x": 574.5409999999999,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-kitchen",
+      "conditionId": "cond-kitchen",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 574.5409999999999,
+          "y": 402.9428
+        },
+        {
+          "x": 863.66,
+          "y": 402.9428
+        },
+        {
+          "x": 863.66,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 574.5409999999999,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-bed1",
+      "conditionId": "cond-beds",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 268.41499999999996,
+          "y": 56
+        },
+        {
+          "x": 546.196,
+          "y": 56
+        },
+        {
+          "x": 546.196,
+          "y": 282.76
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-bed2",
+      "conditionId": "cond-beds",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 659.576,
+          "y": 56
+        },
+        {
+          "x": 863.66,
+          "y": 56
+        },
+        {
+          "x": 863.66,
+          "y": 282.76
+        },
+        {
+          "x": 659.576,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-bath1",
+      "conditionId": "cond-bath",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 546.196,
+          "y": 56
+        },
+        {
+          "x": 659.576,
+          "y": 56
+        },
+        {
+          "x": 659.576,
+          "y": 169.38
+        },
+        {
+          "x": 546.196,
+          "y": 169.38
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-bath2",
+      "conditionId": "cond-bath",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 546.196,
+          "y": 169.38
+        },
+        {
+          "x": 659.576,
+          "y": 169.38
+        },
+        {
+          "x": 659.576,
+          "y": 282.76
+        },
+        {
+          "x": 546.196,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-garage",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-garage",
+      "conditionId": "cond-garage",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 70,
+          "y": 56
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 56
+        },
+        {
+          "x": 268.41499999999996,
+          "y": 362.12600000000003
+        },
+        {
+          "x": 70,
+          "y": 362.12600000000003
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-entry",
+      "conditionId": "cond-entry",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 421.478,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-door-bed1",
+      "conditionId": "cond-door",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 410.14,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-door-bed2",
+      "conditionId": "cond-door",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 761.6179999999999,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 180,
+      "negative": false,
+      "id": "obj-door-bath",
+      "conditionId": "cond-door",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 602.886,
+          "y": 282.76
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 90,
+      "negative": false,
+      "id": "obj-door-kitchen",
+      "conditionId": "cond-door",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 574.5409999999999,
+          "y": 537.865
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-garage",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-overhead",
+      "conditionId": "cond-overhead",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 169.20749999999998,
+          "y": 362.12600000000003
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "obj-exterior",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-win-bed1",
+      "conditionId": "cond-window",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 410.14,
+          "y": 56
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "obj-exterior",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-win-bed2",
+      "conditionId": "cond-window",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 761.6179999999999,
+          "y": 56
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "obj-exterior",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-win-living",
+      "conditionId": "cond-window",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 381.79499999999996,
+          "y": 679.5899999999999
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "obj-exterior",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 90,
+      "negative": false,
+      "id": "obj-win-kitchen",
+      "conditionId": "cond-window",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 863.66,
+          "y": 537.865
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-garage",
+      "backouts": [],
+      "parentObjectId": "obj-exterior",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 90,
+      "negative": false,
+      "id": "obj-win-garage",
+      "conditionId": "cond-window",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 70,
+          "y": 192.05599999999998
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-roof",
+      "conditionId": "cond-roof",
+      "pageId": "page-roof",
+      "points": [
+        {
+          "x": 251.40800000000002,
+          "y": 696.597
+        },
+        {
+          "x": 251.40800000000002,
+          "y": 379.133
+        },
+        {
+          "x": 52.993,
+          "y": 379.133
+        },
+        {
+          "x": 52.993,
+          "y": 38.993
+        },
+        {
+          "x": 880.667,
+          "y": 38.993
+        },
+        {
+          "x": 880.667,
+          "y": 696.597
+        },
+        {
+          "x": 251.40800000000002,
+          "y": 696.597
+        }
+      ]
+    },
+    {
+      "viewId": "base",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-parapet",
+      "conditionId": "cond-parapet",
+      "pageId": "page-roof",
+      "points": [
+        {
+          "x": 251.40800000000002,
+          "y": 696.597
+        },
+        {
+          "x": 251.40800000000002,
+          "y": 379.133
+        },
+        {
+          "x": 52.993,
+          "y": 379.133
+        },
+        {
+          "x": 52.993,
+          "y": 38.993
+        },
+        {
+          "x": 880.667,
+          "y": 38.993
+        },
+        {
+          "x": 880.667,
+          "y": 696.597
+        },
+        {
+          "x": 251.40800000000002,
+          "y": 696.597
+        }
+      ]
+    },
+    {
+      "viewId": "child-terrace",
+      "areaId": "area-house",
+      "backouts": [],
+      "parentObjectId": "",
+      "manualLength": null,
+      "bulge": 0,
+      "gridOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "gridRotation": 0,
+      "negative": false,
+      "id": "obj-terrace",
+      "conditionId": "cond-terrace",
+      "pageId": "page-floor",
+      "points": [
+        {
+          "x": 863.66,
+          "y": 396.14
+        },
+        {
+          "x": 1090.42,
+          "y": 396.14
+        },
+        {
+          "x": 1090.42,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 863.66,
+          "y": 679.5899999999999
+        }
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone-sleep",
+      "name": "Sleeping",
+      "layerId": "layer-zones",
+      "color": "#7c3aed",
+      "negative": false,
+      "pageId": "page-floor",
+      "notes": "Bedrooms and baths.",
+      "points": [
+        {
+          "x": 274.084,
+          "y": 67.338
+        },
+        {
+          "x": 852.322,
+          "y": 67.338
+        },
+        {
+          "x": 852.322,
+          "y": 271.42199999999997
+        },
+        {
+          "x": 274.084,
+          "y": 271.42199999999997
+        }
+      ]
+    },
+    {
+      "id": "zone-living",
+      "name": "Living",
+      "layerId": "layer-zones",
+      "color": "#0369a1",
+      "negative": false,
+      "pageId": "page-floor",
+      "notes": "Living, dining, and kitchen.",
+      "points": [
+        {
+          "x": 274.084,
+          "y": 373.46399999999994
+        },
+        {
+          "x": 852.322,
+          "y": 373.46399999999994
+        },
+        {
+          "x": 852.322,
+          "y": 668.2520000000001
+        },
+        {
+          "x": 274.084,
+          "y": 668.2520000000001
+        }
+      ]
+    },
+    {
+      "id": "zone-garage",
+      "name": "Garage",
+      "layerId": "layer-zones",
+      "color": "#a16207",
+      "negative": false,
+      "pageId": "page-floor",
+      "notes": "",
+      "points": [
+        {
+          "x": 81.338,
+          "y": 67.338
+        },
+        {
+          "x": 257.077,
+          "y": 67.338
+        },
+        {
+          "x": 257.077,
+          "y": 350.788
+        },
+        {
+          "x": 81.338,
+          "y": 350.788
+        }
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "area-site",
+      "name": "Residence",
+      "parentId": null
+    },
+    {
+      "id": "area-house",
+      "name": "Main house",
+      "parentId": "area-site"
+    },
+    {
+      "id": "area-garage",
+      "name": "Garage",
+      "parentId": "area-site"
+    }
+  ],
+  "typicalAreas": [],
+  "typicalGroups": [],
+  "annotations": [
+    {
+      "id": "ann-bed1",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 330.77399999999994,
+          "y": 169.38
+        }
+      ],
+      "text": "BEDROOM 1",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-bath",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 557.5339999999999,
+          "y": 112.69
+        }
+      ],
+      "text": "BATH",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-bath2",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 557.5339999999999,
+          "y": 226.07
+        }
+      ],
+      "text": "BATH",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-bed2",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 693.5899999999999,
+          "y": 169.38
+        }
+      ],
+      "text": "BEDROOM 2",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-living",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 319.43600000000004,
+          "y": 509.52
+        }
+      ],
+      "text": "LIVING / DINING",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-kitchen",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 636.9,
+          "y": 532.196
+        }
+      ],
+      "text": "KITCHEN",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-garage",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 104.014,
+          "y": 203.394
+        }
+      ],
+      "text": "GARAGE",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-title",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 81.338,
+          "y": 758.956
+        }
+      ],
+      "text": "TWO-BEDROOM HOUSE  ·  FLOOR PLAN  ·  1:50",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-roof-title",
+      "pageId": "page-roof",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "text",
+      "points": [
+        {
+          "x": 81.338,
+          "y": 758.956
+        }
+      ],
+      "text": "TWO-BEDROOM HOUSE  ·  FLAT ROOF AND PARAPET",
+      "color": "#1e293b",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-width",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "dimension",
+      "points": [
+        {
+          "x": 70,
+          "y": 10.647999999999996
+        },
+        {
+          "x": 863.66,
+          "y": 10.647999999999996
+        }
+      ],
+      "text": "",
+      "color": "#334155",
+      "targetPageId": ""
+    },
+    {
+      "id": "ann-entry",
+      "pageId": "page-floor",
+      "viewId": "base",
+      "layerId": "layer-annotation",
+      "kind": "callout",
+      "points": [
+        {
+          "x": 421.478,
+          "y": 679.5899999999999
+        },
+        {
+          "x": 523.52,
+          "y": 747.6179999999999
+        }
+      ],
+      "text": "Entry",
+      "color": "#9f1239",
+      "targetPageId": ""
+    }
+  ],
+  "comments": [
+    {
+      "id": "comment-kitchen",
+      "pageId": "page-floor",
+      "at": {
+        "x": 693.5899999999999,
+        "y": 509.52
+      },
+      "author": "Demo estimator",
+      "text": "Kitchen floor is the published 24.9 m² room. Confirm the tile stops at the living-room wall.",
+      "createdAt": "2026-11-20T15:00:00.000Z",
+      "replies": []
+    }
+  ],
+  "children": [
+    {
+      "id": "child-terrace",
+      "kind": "alternate",
+      "name": "Side terrace",
+      "number": "ALT-1",
+      "accepted": false,
+      "notes": "4 m × 5 m terrace off the kitchen. Accept it to add the area to the contract."
+    },
+    {
+      "id": "child-co",
+      "kind": "changeOrder",
+      "name": "Extra window",
+      "number": "CO-1",
+      "accepted": false,
+      "notes": "Placeholder change order. No extra takeoff is drawn on it."
+    }
+  ]
+}

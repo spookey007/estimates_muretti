@@ -52,3 +52,29 @@ CREATE TABLE IF NOT EXISTS rate_limit_buckets (
 );
 
 CREATE INDEX IF NOT EXISTS rate_limit_buckets_window_idx ON rate_limit_buckets (window_start);
+
+CREATE TABLE IF NOT EXISTS ost_documents (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS ost_ai_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bid_id TEXT NOT NULL,
+  bid_name TEXT NOT NULL DEFAULT '',
+  page_id TEXT NOT NULL,
+  page_label TEXT NOT NULL DEFAULT '',
+  view_id TEXT NOT NULL DEFAULT 'base',
+  area_id TEXT NOT NULL DEFAULT '',
+  unit_system TEXT NOT NULL DEFAULT 'imperial',
+  conditions JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'ready', 'failed', 'applied', 'dismissed')),
+  result JSONB,
+  error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ost_ai_jobs_user_idx ON ost_ai_jobs (user_id, created_at DESC);

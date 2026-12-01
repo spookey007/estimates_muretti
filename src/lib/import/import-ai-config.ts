@@ -229,6 +229,66 @@ export function getImportAiConfigForPhase(
   };
 }
 
+export type SheetAiProvider = "openai" | "claude" | "gemini";
+
+export type SheetReaderConfig = {
+  provider: SheetAiProvider;
+  model: string;
+  effort: string;
+  apiKey: string;
+  baseURL: string;
+};
+
+/**
+ * On-screen takeoff sheet reader.
+ * SHEET_AI_PROVIDER chooses openai, claude, or gemini.
+ * OPENAI_MODEL_SHEET overrides the model when it matches that provider.
+ * OPENAI_REASONING_EFFORT_SHEET applies to OpenAI only.
+ */
+export function sheetReaderModel(): SheetReaderConfig {
+  const provider = sheetProvider(process.env.SHEET_AI_PROVIDER);
+  const requested = process.env.OPENAI_MODEL_SHEET?.trim() || "";
+  if (provider === "claude") {
+    const named = requested.toLowerCase().includes("claude") ? requested : "";
+    return {
+      provider,
+      model: named || process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL,
+      effort: "none",
+      apiKey: process.env.ANTHROPIC_API_KEY?.trim() || process.env.ANTHROPIC_AUTH_TOKEN?.trim() || "",
+      baseURL: process.env.ANTHROPIC_BASE_URL?.trim() || "",
+    };
+  }
+  if (provider === "gemini") {
+    const named = requested.toLowerCase().includes("gemini") ? requested : "";
+    const googleKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || "";
+    const routed = process.env.ANTHROPIC_API_KEY?.trim() || "";
+    return {
+      provider,
+      model: named || process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
+      effort: "none",
+      apiKey: googleKey || (routed.startsWith("AIza") ? routed : ""),
+      baseURL: "",
+    };
+  }
+  const model = requested || OPENAI_MODEL_LUNA;
+  const base = getImportAiConfig();
+  return {
+    provider: "openai",
+    model,
+    effort: process.env.OPENAI_REASONING_EFFORT_SHEET?.trim()
+      || (model.toLowerCase().includes("luna") ? "none" : "low"),
+    apiKey: base.apiKey,
+    baseURL: base.baseURL,
+  };
+}
+
+function sheetProvider(value: string | undefined): SheetAiProvider {
+  const name = value?.trim().toLowerCase() || "openai";
+  if (name === "claude" || name === "anthropic") return "claude";
+  if (name === "gemini" || name === "google") return "gemini";
+  return "openai";
+}
+
 /** Reasoning effort override per phase for GPT-6. */
 export function reasoningEffortForPhase(
   phase: ImportAiPhase,

@@ -1,5 +1,6 @@
 "use client";
 
+import { CSRF_COOKIE } from "@/lib/auth/config";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { MurettiLogo } from "@/components/MurettiLogo";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -20,16 +21,25 @@ function LoginForm() {
     let cancelled = false;
 
     async function tryExistingSession() {
-      const refreshed = await fetch("/api/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-      });
-      if (cancelled) return;
-      if (refreshed.ok) {
-        router.replace(from);
+      const hasSession = document.cookie.split(";").some((part) => part.trim().startsWith(`${CSRF_COOKIE}=`));
+      if (!hasSession) {
+        if (!cancelled) setCheckingSession(false);
         return;
       }
-      setCheckingSession(false);
+      try {
+        const refreshed = await fetch("/api/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+        });
+        if (cancelled) return;
+        if (refreshed.ok) {
+          router.replace(from);
+          return;
+        }
+      } catch {
+        // No session to restore.
+      }
+      if (!cancelled) setCheckingSession(false);
     }
 
     tryExistingSession();

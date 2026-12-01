@@ -16,6 +16,7 @@
     "test:design-reconcile": "npx tsx scripts/validate-design-reconcile.ts",
     "test:design-takeoff": "npx tsx scripts/validate-design-takeoff.ts",
     "test:plan": "npx tsx scripts/validate-plan-geometry.ts",
+    "test:ost": "npx tsx scripts/validate-ost.ts",
     "postinstall": "node scripts/copy-pdf-worker.mjs",
     "test:hybrid-accuracy": "npx tsx scripts/validate-hybrid-accuracy.ts",
     "test:cad": "npx tsx scripts/validate-scene-to-estimate.ts",
