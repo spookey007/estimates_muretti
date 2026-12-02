@@ -121,14 +121,19 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
   const [estimateSeen, setEstimateSeen] = useState(false);
   const [estimateHistory, setEstimateHistory] = useState<EstimateJobView[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
   const [openedEstimateId, setOpenedEstimateId] = useState<string | null>(null);
   const [historyBidId, setHistoryBidId] = useState(bid.id);
+  const historyRequest = useRef(0);
   if (historyBidId !== bid.id) {
     setHistoryBidId(bid.id);
     setHistoryOpen(false);
     setOpenedEstimateId(null);
     setEstimateSeen(true);
     setEstimateHistory([]);
+    setHistoryLoaded(false);
+    setHistoryError(false);
     setEstimateJob((current) => current?.bidId === bid.id ? current : null);
   }
   const [aiIds, setAiIds] = useState<string[]>([]);
@@ -397,6 +402,30 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
     }
   }, [bid.id, estimateCopies, estimateGroup, estimatePrompt, estimating, page, pdfBytes]);
 
+  const loadEstimateHistory = useCallback(async (signal?: AbortSignal) => {
+    const request = ++historyRequest.current;
+    try {
+      const response = await apiFetch(`/api/ost/estimate-jobs?bidId=${encodeURIComponent(bid.id)}`, { signal, cache: "no-store" });
+      if (signal?.aborted || request !== historyRequest.current) return null;
+      if (!response.ok) {
+        setHistoryError(true);
+        return null;
+      }
+      const payload = await response.json().catch(() => null) as { jobs?: EstimateJobView[] } | null;
+      if (signal?.aborted || request !== historyRequest.current) return null;
+      const jobs = Array.isArray(payload?.jobs) ? payload.jobs : [];
+      setHistoryError(false);
+      setHistoryLoaded(true);
+      setEstimateHistory(jobs);
+      return jobs;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return null;
+      if (request !== historyRequest.current) return null;
+      setHistoryError(true);
+      return null;
+    }
+  }, [bid.id]);
+
   const estimateJobId = estimateJob?.id ?? "";
   const estimateJobStatus = estimateJob?.status ?? "";
   useEffect(() => {
@@ -404,25 +433,19 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
     const jobId = estimateJobId;
     const controller = new AbortController();
     const pull = async () => {
-      try {
-        const response = await apiFetch(`/api/ost/estimate-jobs?bidId=${encodeURIComponent(bid.id)}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok || controller.signal.aborted) return;
-        const payload = await response.json().catch(() => null) as { jobs?: EstimateJobView[] } | null;
-        const next = payload?.jobs?.find((job) => job.id === jobId);
-        if (!next || controller.signal.aborted) return;
-        setEstimateJob(next);
-        setEstimateHistory(payload?.jobs ?? []);
-        if (next.status === "ready") {
-          setEstimateSeen(false);
-          setStatus(`Estimate ready for ${next.pageLabel || "this page"}.`);
-          toast.success("The estimate is ready.");
-        }
-        if (next.status === "failed") {
-          setStatus(next.error || "The estimate failed.");
-          toast.error(next.error || "The estimate failed.");
-        }
-      } catch {
-        // The next tick tries again.
+      const jobs = await loadEstimateHistory(controller.signal);
+      if (!jobs || controller.signal.aborted) return;
+      const next = jobs.find((job) => job.id === jobId);
+      if (!next) return;
+      setEstimateJob(next);
+      if (next.status === "ready") {
+        setEstimateSeen(false);
+        setStatus(`Estimate ready for ${next.pageLabel || "this page"}.`);
+        toast.success("The estimate is ready.");
+      }
+      if (next.status === "failed") {
+        setStatus(next.error || "The estimate failed.");
+        toast.error(next.error || "The estimate failed.");
       }
     };
     const start = window.setTimeout(() => void pull(), 1500);
@@ -432,26 +455,18 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
       window.clearTimeout(start);
       window.clearInterval(timer);
     };
-  }, [bid.id, estimateJobId, estimateJobStatus]);
+  }, [estimateJobId, estimateJobStatus, loadEstimateHistory]);
 
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
-      try {
-        const response = await apiFetch(`/api/ost/estimate-jobs?bidId=${encodeURIComponent(bid.id)}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok || controller.signal.aborted) return;
-        const payload = await response.json().catch(() => null) as { jobs?: EstimateJobView[] } | null;
-        const jobs = payload?.jobs ?? [];
-        if (controller.signal.aborted) return;
-        setEstimateHistory(jobs);
-        const running = jobs.find((job) => job.status === "running");
-        setEstimateJob((current) => current?.bidId === bid.id && current.status === "running" ? current : running ?? null);
-      } catch {
-        // The history button loads the list again.
-      }
+      const jobs = await loadEstimateHistory(controller.signal);
+      if (!jobs || controller.signal.aborted) return;
+      const running = jobs.find((job) => job.status === "running");
+      setEstimateJob((current) => current?.bidId === bid.id && current.status === "running" ? current : running ?? null);
     })();
     return () => controller.abort();
-  }, [bid.id]);
+  }, [bid.id, loadEstimateHistory]);
 
   const estimateRunning = estimating || estimateJob?.status === "running";
   const openedEstimate = estimateHistory.find((job) => job.id === openedEstimateId) ?? (estimateJob?.id === openedEstimateId ? estimateJob : null);
@@ -718,6 +733,8 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
       {historyOpen ? (
         <EstimateHistoryModal
           jobs={estimateHistory}
+          loaded={historyLoaded}
+          error={historyError}
           onClose={() => setHistoryOpen(false)}
           onOpen={(job) => setOpenedEstimateId(job.id)}
           onRun={() => { setHistoryOpen(false); setEstimateOpen(true); }}
@@ -737,6 +754,12 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
             setEstimateSeen(true);
             setHistoryOpen(false);
             setEstimateOpen(true);
+          }}
+          onHistory={() => {
+            setOpenedEstimateId(null);
+            setEstimateSeen(true);
+            setHistoryOpen(true);
+            void loadEstimateHistory();
           }}
         />
       ) : null}
@@ -794,7 +817,10 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
         <button
           type="button"
           title="Saved estimates for this bid"
-          onClick={() => setHistoryOpen(true)}
+          onClick={() => {
+            setHistoryOpen(true);
+            void loadEstimateHistory();
+          }}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#c5d0db] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#17324d] hover:bg-[#e7eef6]"
         >
           <Icon name="list" className="h-3.5 w-3.5" />
@@ -1675,17 +1701,20 @@ function cabinetSize(line: EstimateView["price"]["lines"][number]): string {
   return parts.join(" × ");
 }
 
-function EstimateHistoryModal({ jobs, onClose, onOpen, onRun }: {
+function EstimateHistoryModal({ jobs, loaded, error, onClose, onOpen, onRun }: {
   jobs: EstimateJobView[];
+  loaded: boolean;
+  error: boolean;
   onClose: () => void;
   onOpen: (job: EstimateJobView) => void;
   onRun: () => void;
 }) {
+  const empty = error ? "The saved estimates could not be loaded. Close this and open Estimates again." : loaded ? "No estimates for this bid yet." : "Loading saved estimates…";
   return (
     <Modal title="Estimates" subtitle="Saved for this bid, newest first." onClose={onClose} footer={
       <button type="button" className="w-full rounded-md bg-[#17324d] px-3 py-2 text-sm font-semibold text-white sm:w-auto" onClick={onRun}>Run on this page</button>
     }>
-      {jobs.length === 0 ? <p className="text-sm text-[#5c6f82]">No estimates for this bid yet.</p> : (
+      {jobs.length === 0 ? <p className="text-sm text-[#5c6f82]">{empty}</p> : (
         <ul className="space-y-2">
           {jobs.map((job) => {
             const ready = job.status === "ready" && job.result;
@@ -1719,7 +1748,7 @@ function EstimateHistoryModal({ jobs, onClose, onOpen, onRun }: {
   );
 }
 
-function EstimateResultModal({ bidName, result, when, onClose, onAgain }: { bidName: string; result: EstimateView; when?: string; onClose: () => void; onAgain: () => void }) {
+function EstimateResultModal({ bidName, result, when, onClose, onAgain, onHistory }: { bidName: string; result: EstimateView; when?: string; onClose: () => void; onAgain: () => void; onHistory: () => void }) {
   const [exporting, setExporting] = useState(false);
   const price = result.price;
   const group = PRICE_GROUPS.find((item) => item.id === price.group)?.label ?? `Group ${price.group}`;
@@ -1777,7 +1806,8 @@ function EstimateResultModal({ bidName, result, when, onClose, onAgain }: { bidN
   return (
     <Modal title={result.name || result.pageLabel || "Estimate"} subtitle={[result.pageLabel, when].filter(Boolean).join(" · ")} onClose={onClose} wide footer={
       <>
-        <button type="button" className="w-full rounded-md border border-[#17324d] px-3 py-2 text-sm font-semibold text-[#17324d] disabled:opacity-50 sm:w-auto" disabled={exporting} onClick={() => void exportEstimatePdf()}>{exporting ? "Preparing PDF…" : "Export PDF"}</button>
+        <button type="button" className="w-full rounded-md border border-[#c5d0db] px-3 py-2 text-sm font-semibold text-[#17324d] sm:w-auto" onClick={onHistory}>Previous estimates</button>
+        <button type="button" className="w-full rounded-md border border-[#17324d] px-3 py-2 text-sm font-semibold text-[#17324d] disabled:opacity-50 sm:w-auto" disabled={exporting} onClick={() => void exportEstimatePdf()}>{exporting ? "Preparing PDF…" : "Open PDF"}</button>
         <button type="button" className="w-full rounded-md bg-[#17324d] px-3 py-2 text-sm font-semibold text-white sm:w-auto" onClick={onAgain}>Run this page</button>
       </>
     }>

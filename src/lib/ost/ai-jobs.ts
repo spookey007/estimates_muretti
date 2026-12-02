@@ -37,9 +37,17 @@ export async function listAiJobs(userId: string): Promise<AiJob[]> {
   const found = await query<JobRow>(
     `SELECT id, bid_id, bid_name, page_id, page_label, view_id, area_id, status, error, conditions, result, created_at
      FROM ost_ai_jobs
-     WHERE user_id = $1 AND status IN ('running', 'ready', 'failed')
+     WHERE status IN ('running', 'ready', 'failed', 'applied', 'dismissed')
+       AND (
+         user_id = $1
+         OR EXISTS (
+           SELECT 1
+           FROM ost_documents d, jsonb_array_elements(COALESCE(d.payload->'bids', '[]'::jsonb)) AS bid
+           WHERE d.user_id = $1 AND bid->>'id' = ost_ai_jobs.bid_id
+         )
+       )
      ORDER BY created_at DESC
-     LIMIT 20`,
+     LIMIT 30`,
     [userId],
   );
   return found.rows.map(toJob);

@@ -33,6 +33,15 @@ type JobRow = {
   created_at: Date | string;
 };
 
+const visibleToUser = `(
+  user_id = $1
+  OR EXISTS (
+    SELECT 1
+    FROM ost_documents d, jsonb_array_elements(COALESCE(d.payload->'bids', '[]'::jsonb)) AS bid
+    WHERE d.user_id = $1 AND bid->>'id' = ost_estimate_jobs.bid_id
+  )
+)`;
+
 const globalJobs = globalThis as { __ostEstimateJobs?: Map<string, Promise<void>> };
 const jobs = globalJobs.__ostEstimateJobs ?? new Map<string, Promise<void>>();
 globalJobs.__ostEstimateJobs = jobs;
@@ -48,7 +57,7 @@ export async function listEstimateJobs(userId: string, bidId?: string): Promise<
     ? await query<JobRow>(
       `SELECT id, bid_id, page_id, page_label, status, error, result, created_at
        FROM ost_estimate_jobs
-       WHERE user_id = $1 AND bid_id = $2 AND status IN ('running', 'ready', 'failed')
+       WHERE bid_id = $2 AND status IN ('running', 'ready', 'failed') AND ${visibleToUser}
        ORDER BY created_at DESC
        LIMIT 50`,
       [userId, bidId],
@@ -56,9 +65,9 @@ export async function listEstimateJobs(userId: string, bidId?: string): Promise<
     : await query<JobRow>(
       `SELECT id, bid_id, page_id, page_label, status, error, result, created_at
        FROM ost_estimate_jobs
-       WHERE user_id = $1 AND status IN ('running', 'ready', 'failed')
+       WHERE status IN ('running', 'ready', 'failed') AND ${visibleToUser}
        ORDER BY created_at DESC
-       LIMIT 12`,
+       LIMIT 50`,
       [userId],
     );
   return found.rows.map(toJob);

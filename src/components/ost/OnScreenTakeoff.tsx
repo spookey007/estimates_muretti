@@ -223,7 +223,7 @@ export function OnScreenTakeoff() {
           setScreen("takeoff");
         }}
         onDismiss={(job) => {
-          setAiJobs((current) => current.filter((item) => item.id !== job.id));
+          setAiJobs((current) => current.map((item) => item.id === job.id ? { ...item, status: "dismissed" } : item));
           void apiFetch("/api/ost/ai-jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: job.id, status: "dismissed" }) }).catch(() => undefined);
         }}
         onApply={(job) => {
@@ -248,7 +248,7 @@ export function OnScreenTakeoff() {
           setViewId(job.viewId || BASE_VIEW);
           setFocusPage({ id: job.pageId, token: Date.now() });
           setScreen("takeoff");
-          setAiJobs((current) => current.filter((item) => item.id !== job.id));
+          setAiJobs((current) => current.map((item) => item.id === job.id ? { ...item, status: "applied" } : item));
           void apiFetch("/api/ost/ai-jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: job.id, status: "applied" }) }).catch(() => undefined);
         }}
       />

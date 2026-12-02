@@ -19,7 +19,7 @@ export const POST = withSecureApi(async (req) => {
   return new NextResponse(new Blob([Buffer.from(bytes)], { type: "application/pdf" }), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${name}"`,
+      "Content-Disposition": `inline; filename="${name}"`,
       "Cache-Control": "no-store",
     },
   });

@@ -20,6 +20,7 @@ export function AiInbox({
   const [open, setOpen] = useState(true);
   if (!jobs.length) return null;
   const working = jobs.filter((job) => job.status === "running").length;
+  const past = jobs.filter((job) => job.status === "applied" || job.status === "dismissed").length;
   return (
     <section className="shrink-0 overflow-hidden border-b border-[#e7d7a1] bg-[#fff8e6] text-xs text-[#3b2c00]">
       <div className="flex items-center gap-2 px-2 py-1.5">
@@ -34,7 +35,7 @@ export function AiInbox({
           {open ? "Hide AI" : "Show AI"}
         </motion.button>
         <p className="min-w-0 flex-1 truncate font-semibold">
-          {working ? `AI · ${working} working` : `AI · ${jobs.length}`}
+          {working ? `AI · ${working} working` : past === jobs.length ? `AI · ${jobs.length} earlier` : `AI · ${jobs.length}`}
         </p>
       </div>
       <AnimatePresence initial={false}>
@@ -67,8 +68,10 @@ export function AiInbox({
                 {job.status === "ready" ? (
                   <button type="button" className="rounded bg-[#c9a227] px-2 py-1 text-[11px] font-semibold" onClick={() => onApply(job)}>Apply</button>
                 ) : null}
+                {job.status === "applied" ? <span>Applied</span> : null}
+                {job.status === "dismissed" ? <span>Dismissed</span> : null}
                 {job.status === "failed" ? <span className="min-w-0 text-[#9a3412]">{job.error || "This read failed."}</span> : null}
-                {job.status !== "running" ? (
+                {job.status === "ready" || job.status === "failed" ? (
                   <button type="button" className="text-[11px] font-semibold text-[#6b5a2e] hover:underline" onClick={() => onDismiss(job)}>Dismiss</button>
                 ) : null}
               </div>
