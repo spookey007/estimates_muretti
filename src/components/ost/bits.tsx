@@ -44,7 +44,7 @@ export function Modal({
         <div className="flex items-start justify-between gap-3 border-b border-[#e6ebf0] px-4 py-3">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold text-[#17324d]">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-xs text-[#5c6f82]">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-xs leading-5 break-words text-[#5c6f82]">{subtitle}</p> : null}
           </div>
           <button type="button" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#334155] hover:bg-[#eef2f6]" aria-label="Close" onClick={onClose}>
             <Icon name="x" />

@@ -78,3 +78,24 @@ CREATE TABLE IF NOT EXISTS ost_ai_jobs (
 );
 
 CREATE INDEX IF NOT EXISTS ost_ai_jobs_user_idx ON ost_ai_jobs (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ost_price_book (
+  id TEXT PRIMARY KEY,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS ost_estimate_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bid_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  page_label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'ready', 'failed', 'dismissed')),
+  result JSONB,
+  error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ost_estimate_jobs_user_idx ON ost_estimate_jobs (user_id, created_at DESC);

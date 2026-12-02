@@ -2,7 +2,7 @@
 
 import { Modal } from "@/components/ost/bits";
 import { PlanStage, type Selection, type StudioTool } from "@/components/ost/PlanStage";
-import { areasInOrder, csvEscape, estimateRows, formatQty, objectCentroid, quantityMap, rotatePoints, simplifyPath } from "@/ost/measure";
+import { areasInOrder, csvEscape, estimateRows, formatQty, money, objectCentroid, quantityMap, rotatePoints, simplifyPath } from "@/ost/measure";
 import { apiFetch } from "@/lib/client/api-fetch";
 import { readSheetLabel } from "@/ost/auto-name";
 import { recallPdf, rememberPdf } from "@/ost/pdf-cache";
@@ -10,6 +10,8 @@ import { blankPage, defaultScale, newId, PAGE_SIZES, scaleChoices, viewLabel } f
 import { addChild, downloadText, useOst } from "@/ost/store";
 import type { Bid, Condition, PlanPage, TakeoffObject } from "@/ost/types";
 import { BASE_VIEW, unitLabel } from "@/ost/types";
+import { downloadTakeoffEstimatePdf } from "@/lib/pdf/download-takeoff-estimate-pdf";
+import { PRICE_GROUPS } from "@/ost/price-groups";
 import { Icon, IconButton, type IconName } from "@/components/ost/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -110,6 +112,25 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
   const [sendingSheet, setSendingSheet] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [estimateOpen, setEstimateOpen] = useState(false);
+  const [estimatePrompt, setEstimatePrompt] = useState("");
+  const [estimateGroup, setEstimateGroup] = useState("1");
+  const [estimateCopies, setEstimateCopies] = useState(1);
+  const [estimating, setEstimating] = useState(false);
+  const [estimateJob, setEstimateJob] = useState<EstimateJobView | null>(null);
+  const [estimateSeen, setEstimateSeen] = useState(false);
+  const [estimateHistory, setEstimateHistory] = useState<EstimateJobView[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [openedEstimateId, setOpenedEstimateId] = useState<string | null>(null);
+  const [historyBidId, setHistoryBidId] = useState(bid.id);
+  if (historyBidId !== bid.id) {
+    setHistoryBidId(bid.id);
+    setHistoryOpen(false);
+    setOpenedEstimateId(null);
+    setEstimateSeen(true);
+    setEstimateHistory([]);
+    setEstimateJob((current) => current?.bidId === bid.id ? current : null);
+  }
   const [aiIds, setAiIds] = useState<string[]>([]);
   const [filterArea, setFilterArea] = useState(false);
   const page = bid.pages.find((item) => item.id === shownPageId) ?? bid.pages[0];
@@ -330,6 +351,112 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
       setSendingSheet(false);
     }
   }, [areaId, bid.conditions, bid.id, bid.name, bid.unitSystem, onAiQueued, page, pdfBytes, sendingSheet, viewId]);
+
+  const runEstimate = useCallback(async () => {
+    if (estimating) return;
+    if (!pdfBytes || !page || page.pdfPageIndex == null) {
+      toast.error("Import a plan PDF, then open the sheet you want priced.");
+      return;
+    }
+    const label = [page.sheet, page.name].filter(Boolean).join(" · ");
+    const family = /vanity/i.test(label) ? "vanity" : "kitchen";
+    setEstimating(true);
+    setStatus(`Reading ${label || "this page"} in magnified parts so the dimensions can be read.`);
+    try {
+      const images = await renderEstimateTiles(pdfBytes, page.pdfPageIndex);
+      const response = await apiFetch("/api/ost/run-estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          images,
+          bidId: bid.id,
+          pageId: page.id,
+          pageLabel: label,
+          prompt: estimatePrompt,
+          group: estimateGroup,
+          copies: estimateCopies,
+          family,
+        }),
+      });
+      const payload = await response.json().catch(() => null) as { error?: string; job?: EstimateJobView } | null;
+      const started = payload?.job;
+      if (!response.ok || !started) throw new Error(payload?.error || "The estimate could not be started");
+      setEstimateJob(started);
+      setEstimateHistory((current) => [started, ...current.filter((job) => job.id !== started.id)]);
+      setEstimateSeen(false);
+      setEstimateOpen(false);
+      setHistoryOpen(false);
+      setOpenedEstimateId(null);
+      toast.success(`Measuring ${label || "this page"} only.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "The estimate could not be started";
+      toast.error(message);
+      setStatus(message);
+    } finally {
+      setEstimating(false);
+    }
+  }, [bid.id, estimateCopies, estimateGroup, estimatePrompt, estimating, page, pdfBytes]);
+
+  const estimateJobId = estimateJob?.id ?? "";
+  const estimateJobStatus = estimateJob?.status ?? "";
+  useEffect(() => {
+    if (!estimateJobId || estimateJobStatus !== "running") return;
+    const jobId = estimateJobId;
+    const controller = new AbortController();
+    const pull = async () => {
+      try {
+        const response = await apiFetch(`/api/ost/estimate-jobs?bidId=${encodeURIComponent(bid.id)}`, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok || controller.signal.aborted) return;
+        const payload = await response.json().catch(() => null) as { jobs?: EstimateJobView[] } | null;
+        const next = payload?.jobs?.find((job) => job.id === jobId);
+        if (!next || controller.signal.aborted) return;
+        setEstimateJob(next);
+        setEstimateHistory(payload?.jobs ?? []);
+        if (next.status === "ready") {
+          setEstimateSeen(false);
+          setStatus(`Estimate ready for ${next.pageLabel || "this page"}.`);
+          toast.success("The estimate is ready.");
+        }
+        if (next.status === "failed") {
+          setStatus(next.error || "The estimate failed.");
+          toast.error(next.error || "The estimate failed.");
+        }
+      } catch {
+        // The next tick tries again.
+      }
+    };
+    const start = window.setTimeout(() => void pull(), 1500);
+    const timer = window.setInterval(() => void pull(), 4000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
+  }, [bid.id, estimateJobId, estimateJobStatus]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await apiFetch(`/api/ost/estimate-jobs?bidId=${encodeURIComponent(bid.id)}`, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok || controller.signal.aborted) return;
+        const payload = await response.json().catch(() => null) as { jobs?: EstimateJobView[] } | null;
+        const jobs = payload?.jobs ?? [];
+        if (controller.signal.aborted) return;
+        setEstimateHistory(jobs);
+        const running = jobs.find((job) => job.status === "running");
+        setEstimateJob((current) => current?.bidId === bid.id && current.status === "running" ? current : running ?? null);
+      } catch {
+        // The history button loads the list again.
+      }
+    })();
+    return () => controller.abort();
+  }, [bid.id]);
+
+  const estimateRunning = estimating || estimateJob?.status === "running";
+  const openedEstimate = estimateHistory.find((job) => job.id === openedEstimateId) ?? (estimateJob?.id === openedEstimateId ? estimateJob : null);
+  const freshEstimate = !estimateSeen && estimateJob?.status === "ready" && estimateJob.result ? estimateJob : null;
+  const shownEstimate = openedEstimate?.status === "ready" && openedEstimate.result ? openedEstimate : freshEstimate;
 
   const exportCsv = useCallback(() => {
     const rows = estimateRows(bid, viewId);
@@ -566,6 +693,53 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
           </div>
         </Modal>
       ) : null}
+      {estimateOpen ? (
+        <Modal title="Run estimate" subtitle={page ? `Only ${[page.sheet, page.name].filter(Boolean).join(" · ") || "this page"} is measured.` : "Open a page first."} onClose={() => setEstimateOpen(false)} footer={
+          <button type="button" className="rounded-md bg-[#17324d] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50" disabled={estimating || !page} onClick={() => void runEstimate()}>Start</button>
+        }>
+          <div className="space-y-3 text-sm text-[#17324d]">
+            <label className="block">Your instructions
+              <textarea value={estimatePrompt} onChange={(event) => setEstimatePrompt(event.target.value)} rows={4} placeholder="Example: count only the upper cabinets, and treat the 36 inch opening as a pantry." className="mt-1 w-full rounded border border-[#c5d0db] px-2 py-1" />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <label>Price group
+                <select value={estimateGroup} onChange={(event) => setEstimateGroup(event.target.value)} className="mt-1 block h-8 max-w-full rounded border border-[#c5d0db] bg-white px-2">
+                  {PRICE_GROUPS.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
+                </select>
+              </label>
+              <label>How many of this kitchen
+                <input type="number" min={1} value={estimateCopies} onChange={(event) => setEstimateCopies(Math.max(1, Number(event.target.value) || 1))} className="mt-1 block h-8 w-24 rounded border border-[#c5d0db] px-2" />
+              </label>
+            </div>
+            <p className="text-xs text-[#5c6f82]">This page is sent as magnified overlapping parts so the printed dimensions can be read. Your text is sent with those instructions. Yellow marks are ignored. Prices come from the catalog.</p>
+          </div>
+        </Modal>
+      ) : null}
+      {historyOpen ? (
+        <EstimateHistoryModal
+          jobs={estimateHistory}
+          onClose={() => setHistoryOpen(false)}
+          onOpen={(job) => setOpenedEstimateId(job.id)}
+          onRun={() => { setHistoryOpen(false); setEstimateOpen(true); }}
+        />
+      ) : null}
+      {shownEstimate?.result ? (
+        <EstimateResultModal
+          bidName={bid.name}
+          result={shownEstimate.result}
+          when={estimateWhen(shownEstimate.createdAt)}
+          onClose={() => {
+            if (openedEstimateId) setOpenedEstimateId(null);
+            else setEstimateSeen(true);
+          }}
+          onAgain={() => {
+            setOpenedEstimateId(null);
+            setEstimateSeen(true);
+            setHistoryOpen(false);
+            setEstimateOpen(true);
+          }}
+        />
+      ) : null}
       {helpOpen ? (
         <Modal title="What the buttons do" subtitle="Hover a button for the short version. This list is the full one." onClose={() => setHelpOpen(false)}>
           <ul className="max-h-[60vh] space-y-2 overflow-y-auto text-sm text-[#17324d]">
@@ -579,6 +753,8 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
             <li className="flex items-start gap-2"><Icon name="square" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Backout.</span> Select an area, trace an opening inside it, then right-click. That opening is deducted.</span></li>
             <li className="flex items-start gap-2"><Icon name="frame" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Align grid.</span> Drag a gridded area to shift its tile pattern. Other takeoff snaps by half a unit.</span></li>
             <li className="flex items-start gap-2"><Icon name="spark" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Simplify.</span> Select a line or area. Points that sit on a straight line are removed.</span></li>
+            <li className="flex items-start gap-2"><Icon name="table" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Run Estimate.</span> Counts the cabinets on the open page, then prices them from the catalog. Your note is sent with the measuring instructions.</span></li>
+            <li className="flex items-start gap-2"><Icon name="list" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Estimates.</span> Opens the saved estimates for this bid. Each run stays with the bid.</span></li>
             <li className="flex items-start gap-2"><Icon name="message" className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">Help.</span> Opens this list.</span></li>
           </ul>
         </Modal>
@@ -604,6 +780,26 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
         >
           <Icon name="spark" className="h-3.5 w-3.5" />
           {aiRunning ? "Working" : sendingSheet ? "Sending" : "AI"}
+        </button>
+        <button
+          type="button"
+          title="Measure the page you are on, then price it from the catalog"
+          disabled={estimateRunning}
+          onClick={() => setEstimateOpen(true)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#17324d] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#17324d] hover:bg-[#e7eef6] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Icon name="table" className="h-3.5 w-3.5" />
+          {estimateRunning ? "Estimating" : "Run Estimate"}
+        </button>
+        <button
+          type="button"
+          title="Saved estimates for this bid"
+          onClick={() => setHistoryOpen(true)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#c5d0db] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#17324d] hover:bg-[#e7eef6]"
+        >
+          <Icon name="list" className="h-3.5 w-3.5" />
+          Estimates
+          {estimateHistory.length ? <span className="rounded bg-[#e7eef6] px-1 text-[10px]">{estimateHistory.length}</span> : null}
         </button>
         <span className="mx-1 h-5 w-px shrink-0 bg-[#c5d0db]" />
         <IconButton label="Fit width" name="fitWidth" onClick={() => fit("width")} />
@@ -1359,6 +1555,63 @@ async function renderSheetJpeg(pdfBytes: Uint8Array, pageIndex: number): Promise
   }
 }
 
+async function renderEstimateTiles(pdfBytes: Uint8Array, pageIndex: number): Promise<string[]> {
+  const pdfjs = (await import("pdfjs-dist")) as unknown as {
+    GlobalWorkerOptions: { workerSrc: string };
+    getDocument: (src: { data: Uint8Array }) => { promise: Promise<{
+      getPage: (n: number) => Promise<{
+        getViewport: (p: { scale: number }) => { width: number; height: number; transform: number[] };
+        render: (params: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number; transform: number[] }; transform?: number[] }) => { promise: Promise<void> };
+      }>;
+      destroy: () => void;
+    }> };
+  };
+  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  const payload = new Uint8Array(pdfBytes.byteLength);
+  payload.set(pdfBytes);
+  const doc = await pdfjs.getDocument({ data: payload }).promise;
+  try {
+    const pdfPage = await doc.getPage(pageIndex);
+    const base = pdfPage.getViewport({ scale: 1 });
+    const columns = 4;
+    const rows = 3;
+    const overlap = 0.16;
+    const span = (total: number, count: number) => total / (1 + (count - 1) * (1 - overlap));
+    const tileW = span(base.width, columns);
+    const tileH = span(base.height, rows);
+    const scale = Math.min(2.4, 1500 / Math.max(tileW, tileH));
+    const pixelW = Math.max(1, Math.round(tileW * scale));
+    const pixelH = Math.max(1, Math.round(tileH * scale));
+    const stepX = tileW * (1 - overlap) * scale;
+    const stepY = tileH * (1 - overlap) * scale;
+    const full = pdfPage.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = pixelW;
+    canvas.height = pixelH;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser could not draw the sheet");
+    const images: string[] = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const originX = Math.min(column * stepX, Math.max(0, full.width - pixelW));
+        const originY = Math.min(row * stepY, Math.max(0, full.height - pixelH));
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        await pdfPage.render({
+          canvasContext: context,
+          viewport: full,
+          transform: [1, 0, 0, 1, -originX, -originY],
+        }).promise;
+        const image = (canvas.toDataURL("image/jpeg", 0.86).split(",")[1] ?? "");
+        if (image.length < 1000) throw new Error("This sheet did not render");
+        images.push(image);
+      }
+    }
+    return images;
+  } finally {
+    doc.destroy();
+  }
+}
+
 function styleLabel(style: Condition["style"]): string {
   if (style === "linear") return "Linear";
   if (style === "area") return "Area";
@@ -1368,4 +1621,245 @@ function styleLabel(style: Condition["style"]): string {
 
 function clamp(zoom: number): number {
   return Math.min(4, Math.max(0.05, zoom));
+}
+
+type EstimateJobView = {
+  id: string;
+  bidId: string;
+  pageId: string;
+  pageLabel: string;
+  status: "running" | "ready" | "failed" | "dismissed";
+  error: string;
+  result: EstimateView | null;
+  createdAt?: string;
+};
+
+type EstimateView = {
+  pageLabel: string;
+  name: string;
+  customPrompt?: string;
+  skipped: { label: string; reason: string }[];
+  price: {
+    group: string;
+    copies: number;
+    lines: { code: string; name: string; detail: string; widthIn: number; heightIn?: number; depthIn?: number; qty: number; euroEach: number; evidence: string }[];
+    unmatched: { code: string; widthIn: number; qty: number; reason: string }[];
+    volumeM3: number;
+    euro: number;
+    markedUpUsd: number;
+    transportUsd: number;
+    proposalUsd: number;
+    installedUsd: number;
+    shopDrawingsUsd: number;
+    fieldMeasurementsUsd: number;
+    samplesUsd: number;
+    materialsUsd: number;
+    fabricationUsd: number;
+    distributionUsd: number;
+    installationUsd: number;
+    punchListUsd: number;
+  };
+};
+
+function estimateWhen(value?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function cabinetSize(line: EstimateView["price"]["lines"][number]): string {
+  const parts = [`${line.widthIn}" W`];
+  if (line.heightIn) parts.push(`${line.heightIn}" H`);
+  if (line.depthIn) parts.push(`${line.depthIn}" D`);
+  return parts.join(" × ");
+}
+
+function EstimateHistoryModal({ jobs, onClose, onOpen, onRun }: {
+  jobs: EstimateJobView[];
+  onClose: () => void;
+  onOpen: (job: EstimateJobView) => void;
+  onRun: () => void;
+}) {
+  return (
+    <Modal title="Estimates" subtitle="Saved for this bid, newest first." onClose={onClose} footer={
+      <button type="button" className="w-full rounded-md bg-[#17324d] px-3 py-2 text-sm font-semibold text-white sm:w-auto" onClick={onRun}>Run on this page</button>
+    }>
+      {jobs.length === 0 ? <p className="text-sm text-[#5c6f82]">No estimates for this bid yet.</p> : (
+        <ul className="space-y-2">
+          {jobs.map((job) => {
+            const ready = job.status === "ready" && job.result;
+            const proposal = job.result ? money(job.result.price.proposalUsd, "USD") : "";
+            return (
+              <li key={job.id}>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => ready && onOpen(job)}
+                  className="w-full rounded-xl border border-[#e1e7ee] bg-white p-3 text-left enabled:hover:border-[#17324d] enabled:hover:bg-[#f4f7fa] disabled:cursor-default"
+                >
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="min-w-0 font-semibold text-[#17324d] break-words">{job.pageLabel || job.result?.name || "Page"}</span>
+                    <span className="text-xs text-[#5c6f82]">{estimateWhen(job.createdAt)}</span>
+                  </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#334155]">
+                    <span className={job.status === "failed" ? "font-semibold text-[#9f1239]" : "font-semibold text-[#1e4d7b]"}>{job.status === "running" ? "Working" : job.status === "ready" ? "Ready" : "Failed"}</span>
+                    {job.result ? <span>Group {job.result.price.group}</span> : null}
+                    {job.result ? <span>{job.result.price.copies} {job.result.price.copies === 1 ? "kitchen" : "kitchens"}</span> : null}
+                    {proposal ? <span className="font-semibold tabular-nums">{proposal}</span> : null}
+                  </span>
+                  {job.status === "failed" && job.error ? <span className="mt-1 block text-xs text-[#9f1239] break-words">{job.error}</span> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
+function EstimateResultModal({ bidName, result, when, onClose, onAgain }: { bidName: string; result: EstimateView; when?: string; onClose: () => void; onAgain: () => void }) {
+  const [exporting, setExporting] = useState(false);
+  const price = result.price;
+  const group = PRICE_GROUPS.find((item) => item.id === price.group)?.label ?? `Group ${price.group}`;
+  const kitchens = `${price.copies} ${price.copies === 1 ? "kitchen" : "kitchens"}`;
+  const perKitchen = [
+    ["Catalog euro, after 6%", money(price.euro, "EUR")],
+    ["Marked-up cabinet price", money(price.markedUpUsd, "USD")],
+    ["Shipping share", money(price.transportUsd, "USD")],
+    ["Shop drawings", money(price.shopDrawingsUsd, "USD")],
+    ["Field measurements", money(price.fieldMeasurementsUsd, "USD")],
+    ["Samples", money(price.samplesUsd, "USD")],
+    ["Materials in hand", money(price.materialsUsd, "USD")],
+    ["Fabrication", money(price.fabricationUsd, "USD")],
+    ["Distribution", money(price.distributionUsd, "USD")],
+    ["Installation", money(price.installationUsd, "USD")],
+    ["Punch list", money(price.punchListUsd, "USD")],
+  ];
+  async function exportEstimatePdf() {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await downloadTakeoffEstimatePdf({
+        bidName,
+        pageLabel: result.pageLabel,
+        name: result.name,
+        when: when || "",
+        customPrompt: result.customPrompt,
+        groupLabel: group,
+        copies: price.copies,
+        volumeM3: price.volumeM3,
+        euro: price.euro,
+        markedUpUsd: price.markedUpUsd,
+        transportUsd: price.transportUsd,
+        proposalUsd: price.proposalUsd,
+        installedUsd: price.installedUsd,
+        shopDrawingsUsd: price.shopDrawingsUsd,
+        fieldMeasurementsUsd: price.fieldMeasurementsUsd,
+        samplesUsd: price.samplesUsd,
+        materialsUsd: price.materialsUsd,
+        fabricationUsd: price.fabricationUsd,
+        distributionUsd: price.distributionUsd,
+        installationUsd: price.installationUsd,
+        punchListUsd: price.punchListUsd,
+        lines: price.lines,
+        unmatched: price.unmatched,
+        skipped: result.skipped,
+      });
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "AbortError";
+      toast.error(timedOut ? "The PDF took too long. Try again." : error instanceof Error ? error.message : "The PDF could not be prepared");
+    } finally {
+      setExporting(false);
+    }
+  }
+  return (
+    <Modal title={result.name || result.pageLabel || "Estimate"} subtitle={[result.pageLabel, when].filter(Boolean).join(" · ")} onClose={onClose} wide footer={
+      <>
+        <button type="button" className="w-full rounded-md border border-[#17324d] px-3 py-2 text-sm font-semibold text-[#17324d] disabled:opacity-50 sm:w-auto" disabled={exporting} onClick={() => void exportEstimatePdf()}>{exporting ? "Preparing PDF…" : "Export PDF"}</button>
+        <button type="button" className="w-full rounded-md bg-[#17324d] px-3 py-2 text-sm font-semibold text-white sm:w-auto" onClick={onAgain}>Run this page</button>
+      </>
+    }>
+      <div className="space-y-4 text-sm text-[#17324d]">
+        <p className="text-xs leading-5 text-[#5c6f82] break-words">{group}</p>
+        {result.customPrompt ? <p className="rounded-lg bg-[#f4f7fa] px-3 py-2 text-xs leading-5 text-[#334155] break-words">Your instructions: {result.customPrompt}</p> : null}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-xl bg-[#17324d] px-3 py-3 text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Proposal</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{money(price.proposalUsd, "USD")}</p>
+            <p className="mt-1 text-[11px] leading-4 text-white/70">Cabinets plus shipping for {kitchens}</p>
+          </div>
+          <div className="rounded-xl border border-[#17324d] px-3 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#5c6f82]">With installation</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{money(price.installedUsd, "USD")}</p>
+            <p className="mt-1 text-[11px] leading-4 text-[#5c6f82]">Adds distribution, installation, and punch list</p>
+          </div>
+        </div>
+        <section>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#5c6f82]">Cabinets on this page</h3>
+          {price.lines.length === 0 ? <p className="mt-2 text-sm text-[#5c6f82]">No cabinet on this page matched the catalog.</p> : (
+            <>
+              <ul className="mt-2 space-y-2 sm:hidden">
+                {price.lines.map((line, index) => (
+                  <li key={`${line.code}-${line.widthIn}-${index}`} className="rounded-lg border border-[#e1e7ee] p-3">
+                    <p className="font-semibold">{line.qty} × {line.code} <span className="font-normal text-[#334155]">{line.name}</span></p>
+                    <p className="mt-1 text-xs leading-5 text-[#334155]">{cabinetSize(line)}{line.detail ? ` · ${line.detail}` : ""}</p>
+                    <p className="mt-1 text-xs text-[#5c6f82]">{line.evidence || "No printed dimension noted"} · {money(line.euroEach, "EUR")} catalog</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[36rem] text-left text-xs">
+                  <thead className="text-[11px] uppercase tracking-wide text-[#5c6f82]">
+                    <tr className="border-b border-[#e1e7ee]">
+                      <th className="py-2 pr-3 font-semibold">Qty</th>
+                      <th className="py-2 pr-3 font-semibold">Code</th>
+                      <th className="py-2 pr-3 font-semibold">Size</th>
+                      <th className="py-2 pr-3 font-semibold">Cabinet</th>
+                      <th className="py-2 pr-3 font-semibold">Read</th>
+                      <th className="py-2 text-right font-semibold">Catalog</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {price.lines.map((line, index) => (
+                      <tr key={`${line.code}-${line.widthIn}-${index}`} className="border-b border-[#eef2f6] align-top">
+                        <td className="py-2 pr-3 tabular-nums">{line.qty}</td>
+                        <td className="py-2 pr-3 font-semibold">{line.code}</td>
+                        <td className="py-2 pr-3 whitespace-nowrap">{cabinetSize(line)}</td>
+                        <td className="py-2 pr-3">{line.name}{line.detail ? ` · ${line.detail}` : ""}</td>
+                        <td className="py-2 pr-3 text-[#5c6f82]">{line.evidence || "—"}</td>
+                        <td className="py-2 text-right tabular-nums">{money(line.euroEach, "EUR")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+        {price.unmatched.length || result.skipped.length ? (
+          <section>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#9a3412]">Not priced</h3>
+            <ul className="mt-2 space-y-1 text-xs leading-5 text-[#9a3412]">
+              {price.unmatched.map((line, index) => <li key={`u-${index}`} className="break-words">{line.qty} × {line.code} {line.widthIn}&quot; wide. {line.reason}</li>)}
+              {result.skipped.map((line, index) => <li key={`s-${index}`} className="break-words">{line.label}. {line.reason}</li>)}
+            </ul>
+          </section>
+        ) : null}
+        <section>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#5c6f82]">One kitchen · {price.volumeM3.toFixed(3)} m³</h3>
+          <dl className="mt-1">
+            {perKitchen.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3 border-t border-[#eef2f6] py-1.5 text-xs">
+                <dt className="min-w-0 text-[#334155]">{label}</dt>
+                <dd className="shrink-0 tabular-nums font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {price.copies > 1 ? <p className="mt-2 text-[11px] leading-4 text-[#5c6f82]">These amounts are for one kitchen. The proposal and the installed total above are for {kitchens}.</p> : null}
+        </section>
+      </div>
+    </Modal>
+  );
 }

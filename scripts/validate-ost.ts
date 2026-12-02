@@ -3,6 +3,7 @@
  * Run: npm run test:ost
  */
 import { sheetReaderModel } from "../src/lib/import/import-ai-config";
+import { buildEstimatePrompt, bundledPriceBook, cabinetVolumeM3, parseCabinetTakeoff, priceCabinets, type PriceItem } from "../src/ost/price-book";
 import { readSheetLabel } from "../src/ost/auto-name";
 import { buildSheetPrompt, parseConditionTakeoff, parseSheetRead, resolveScale } from "../src/ost/sheet-read";
 import { matchSymbols } from "../src/ost/autocount";
@@ -428,6 +429,43 @@ useSheetEnv({ SHEET_AI_PROVIDER: "openai", OPENAI_MODEL_SHEET: "gpt-6.1-sol" });
   const reader = sheetReaderModel();
   assert("an explicit sheet model is used for openai", reader.provider === "openai" && reader.model === "gpt-6.1-sol" && reader.effort === "low");
 }
+const catalog = bundledPriceBook();
+const sink = priceCabinets(catalog.items, [{ code: "SB", widthIn: 24, qty: 1, detail: "1 door", evidence: "2'-0\"" }]);
+assert("one 24 inch sink base matches the workbook", Math.abs(sink.euro - 118.87264) < 1e-4 && Math.abs(sink.markedUpUsd - 158.33835648) < 1e-4);
+assert("services follow the workbook percents of the marked-up price", Math.abs(sink.shopDrawingsUsd - sink.markedUpUsd * 0.125) < 1e-9 && Math.abs(sink.installationUsd - sink.markedUpUsd * 0.55) < 1e-9 && Math.abs(sink.punchListUsd - sink.markedUpUsd * 0.139) < 1e-9 && Math.abs(sink.installedUsd - (sink.markedUpUsd + sink.distributionUsd + sink.installationUsd + sink.punchListUsd)) < 1e-6);
+assert("the workbook volume uses catalog height and depth", Math.abs(sink.volumeM3 - cabinetVolumeM3(30, 24, 24.875, 1)) < 1e-9 && Math.abs(sink.volumeM3 - 0.293491833333) < 1e-9);
+const shipped = priceCabinets(catalog.items, [{ code: "sink base", widthIn: 24, qty: 1, detail: "1 door", evidence: "" }], { copies: 2, transportUsd: 100 });
+assert("a named sink base still uses the catalog price", shipped.lines[0]?.euroEach === 112.144);
+assert("shipping is shared across the copies", Math.abs(shipped.transportUsd - 50) < 1e-6 && Math.abs(shipped.proposalUsd - (shipped.markedUpUsd + 50) * 2) < 1e-4);
+const doorChoice: PriceItem[] = [
+  { family: "kitchen", code: "B", nominal: "24", name: "base", detail: "1 door + 1 drawer", heightIn: 30, widthIn: 24, depthIn: 24, prices: { "1": 200 } },
+  { family: "kitchen", code: "B", nominal: "24", name: "base", detail: "1 door", heightIn: 30, widthIn: 24, depthIn: 24, prices: { "1": 100 } },
+];
+const oneDoor = priceCabinets(doorChoice, [{ code: "B", widthIn: 24, qty: 1, detail: "1 door", evidence: "" }]);
+assert("one door does not take the drawer price", oneDoor.lines[0]?.euroEach === 100);
+const parsed = parseCabinetTakeoff(JSON.stringify({ items: [{ code: "SB", widthIn: "2'-0\"", qty: 1, detail: "1 door" }] }));
+assert("a feet-inch width becomes inches", parsed.counts[0]?.widthIn === 24 && parsed.counts[0]?.code === "SB");
+let emptyCount = false;
+try { parseCabinetTakeoff("{}"); } catch { emptyCount = true; }
+assert("a reply with no cabinet count is rejected", emptyCount);
+const unknown = priceCabinets(catalog.items, [{ code: "ZZ", widthIn: 24, qty: 1, detail: "", evidence: "" }]);
+assert("an unknown code is named as unknown", unknown.lines.length === 0 && unknown.unmatched[0]?.reason.includes("not in the"));
+const catalogWall = (height: number, depth: number) => catalog.items.find((item) => item.family === "kitchen" && item.code === "W" && item.widthIn === 36 && item.heightIn === height && item.depthIn === depth && item.detail === "2 doors");
+const shallow = priceCabinets(catalog.items, [{ code: "W", widthIn: 36, heightIn: 36, depthIn: 12.875, qty: 1, detail: "2 doors", evidence: "3'-0\"" }]);
+const deep = priceCabinets(catalog.items, [{ code: "W", widthIn: 36, heightIn: 36, depthIn: 24.875, qty: 1, detail: "2 doors", evidence: "3'-0\"" }]);
+const tall = priceCabinets(catalog.items, [{ code: "W", widthIn: 36, heightIn: 42, depthIn: 12.875, qty: 1, detail: "2 doors", evidence: "" }]);
+assert("a wall matches its own height and depth", shallow.lines[0]?.euroEach === catalogWall(36, 12.875)?.prices["1"] && deep.lines[0]?.euroEach === catalogWall(36, 24.875)?.prices["1"] && shallow.lines[0]?.euroEach !== deep.lines[0]?.euroEach);
+assert("a taller wall does not reuse the shorter price", tall.lines[0]?.euroEach === catalogWall(42, 12.875)?.prices["1"] && tall.lines[0]?.euroEach !== shallow.lines[0]?.euroEach);
+const noHeight = priceCabinets(catalog.items, [{ code: "W", widthIn: 36, qty: 1, detail: "2 doors", evidence: "" }]);
+assert("a wall without a height is not given the first catalog row", noHeight.lines.length === 0 && noHeight.unmatched[0]?.reason.includes("needs a height"));
+const doors = priceCabinets(catalog.items, [{ code: "SB", widthIn: 25, qty: 1, detail: "2 doors", evidence: "" }]);
+assert("a 25 inch opening snaps to the 24 inch two-door base", doors.lines[0]?.euroEach === 126.488 && doors.lines[0]?.widthIn === 24);
+const missing = priceCabinets(catalog.items, [{ code: "SB", widthIn: 50, qty: 1, detail: "", evidence: "" }]);
+assert("a width outside the catalog is not priced", missing.lines.length === 0 && missing.unmatched.length === 1);
+const prompt = buildEstimatePrompt("A-741", "Count the uppers only.");
+assert("the estimate prompt stays on this page and keeps the custom note", prompt.system.includes("Ignore yellow") && prompt.user.includes("A-741") && prompt.user.includes("Count the uppers only."));
+const parts = buildEstimatePrompt("A-741", "Count the uppers only.", undefined, 12);
+assert("magnified parts are sent with the custom note", parts.user.includes("12 magnified") && parts.user.includes("Count the uppers only.") && parts.system.includes("Do not skip the page as illegible"));
 for (const [key, value] of savedSheetEnv) {
   if (value === undefined) delete process.env[key];
   else process.env[key] = value;

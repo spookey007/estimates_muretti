@@ -97,7 +97,7 @@ async function finishAiJob(id: string, userId: string, unitSystem: "imperial" | 
   try {
     if (!reader.apiKey) throw new Error(`No ${reader.provider} key is configured for the sheet reader.`);
     console.log(`[ost-ai] reading ${id} with ${reader.provider} ${reader.model}`);
-    const raw = await readSheet(reader, buildSheetPrompt(unitSystem, conditions), image);
+    const raw = await completeVisionText(SHEET_SYSTEM, buildSheetPrompt(unitSystem, conditions), image);
     if (!raw.trim()) throw new Error("The sheet reader returned an empty result.");
     const read = parseConditionTakeoff(raw, conditions);
     await query(
@@ -126,32 +126,49 @@ async function finishAiJob(id: string, userId: string, unitSystem: "imperial" | 
 
 const SHEET_SYSTEM = "You trace selected conditions on one construction plan sheet. Follow the drawn linework. Reply with JSON only. Do not invent objects that are not drawn, and do not trace dimensions, notes, or the title block as takeoff.";
 
-async function readSheet(reader: SheetReaderConfig, prompt: string, image: string): Promise<string> {
-  if (reader.provider === "claude") return readWithClaude(reader, prompt, image);
-  if (reader.provider === "gemini") return readWithGemini(reader, prompt, image);
-  return readWithOpenAI(reader, prompt, image);
+export async function completeVisionText(system: string, prompt: string, image: string | readonly string[]): Promise<string> {
+  const reader = sheetReaderModel();
+  if (!reader.apiKey) throw new Error(`No ${reader.provider} key is configured for the sheet reader.`);
+  const images = visionImages(image);
+  if (reader.provider === "claude") return readWithClaude(reader, system, prompt, images);
+  if (reader.provider === "gemini") return readWithGemini(reader, system, prompt, images);
+  return readWithOpenAI(reader, system, prompt, images);
 }
 
-async function readWithOpenAI(reader: SheetReaderConfig, prompt: string, image: string): Promise<string> {
+function visionImages(image: string | readonly string[]): string[] {
+  const images = (Array.isArray(image) ? image : [image]).map((item) => item.replace(/\s/g, "")).filter((item) => item.length > 0);
+  if (!images.length) throw new Error("The sheet image could not be sent.");
+  return images;
+}
+
+function visionParts(prompt: string, images: string[]): ({ text: string } | { image: string })[] {
+  const parts: ({ text: string } | { image: string })[] = [{ text: prompt }];
+  images.forEach((shot, index) => {
+    if (images.length > 1) parts.push({ text: `Part ${index + 1} of ${images.length}.` });
+    parts.push({ image: shot });
+  });
+  return parts;
+}
+
+async function readWithOpenAI(reader: SheetReaderConfig, system: string, prompt: string, images: string[]): Promise<string> {
   const headers = /agentrouter\.org/i.test(reader.baseURL)
     ? { "User-Agent": process.env.AGENT_ROUTER_USER_AGENT?.trim() || "opencode/1.17.12" }
     : undefined;
   const client = new OpenAI({
     apiKey: reader.apiKey,
-    timeout: 120_000,
+    timeout: images.length > 1 ? 180_000 : 120_000,
     ...(reader.baseURL ? { baseURL: reader.baseURL } : {}),
     ...(headers ? { defaultHeaders: headers } : {}),
   });
   const params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming = {
     model: reader.model,
     messages: [
-      { role: "system", content: SHEET_SYSTEM },
+      { role: "system", content: system },
       {
         role: "user",
-        content: [
-          { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: `data:image/jpeg;base64,${image}`, detail: "high" } },
-        ],
+        content: visionParts(prompt, images).map((part) => "image" in part
+          ? { type: "image_url" as const, image_url: { url: `data:image/jpeg;base64,${part.image}`, detail: "high" as const } }
+          : { type: "text" as const, text: part.text }),
       },
     ],
   };
@@ -171,10 +188,10 @@ async function readWithOpenAI(reader: SheetReaderConfig, prompt: string, image: 
   return raw;
 }
 
-async function readWithClaude(reader: SheetReaderConfig, prompt: string, image: string): Promise<string> {
+async function readWithClaude(reader: SheetReaderConfig, system: string, prompt: string, images: string[]): Promise<string> {
   const client = new Anthropic({
     apiKey: reader.apiKey,
-    timeout: 120_000,
+    timeout: images.length > 1 ? 180_000 : 120_000,
     ...(reader.baseURL ? { baseURL: reader.baseURL } : {}),
     ...(/agentrouter\.org/i.test(reader.baseURL)
       ? { defaultHeaders: { "User-Agent": process.env.AGENT_ROUTER_USER_AGENT?.trim() || "opencode/1.17.12" } }
@@ -183,27 +200,25 @@ async function readWithClaude(reader: SheetReaderConfig, prompt: string, image: 
   const message = await client.messages.create({
     model: reader.model,
     max_tokens: 8000,
-    system: SHEET_SYSTEM,
+    system,
     messages: [{
       role: "user",
-      content: [
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-        { type: "text", text: prompt },
-      ],
+      content: visionParts(prompt, images).map((part) => "image" in part
+        ? { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: part.image } }
+        : { type: "text" as const, text: part.text }),
     }],
   });
   return message.content.map((block) => block.type === "text" ? block.text : "").join("\n");
 }
 
-async function readWithGemini(reader: SheetReaderConfig, prompt: string, image: string): Promise<string> {
+async function readWithGemini(reader: SheetReaderConfig, system: string, prompt: string, images: string[]): Promise<string> {
   const model = new GoogleGenerativeAI(reader.apiKey).getGenerativeModel({
     model: reader.model,
-    systemInstruction: SHEET_SYSTEM,
+    systemInstruction: system,
   });
-  const response = await model.generateContent([
-    { inlineData: { mimeType: "image/jpeg", data: image } },
-    { text: prompt },
-  ]);
+  const response = await model.generateContent(visionParts(prompt, images).map((part) => "image" in part
+    ? { inlineData: { mimeType: "image/jpeg", data: part.image } }
+    : { text: part.text }));
   return response.response.text();
 }
 
