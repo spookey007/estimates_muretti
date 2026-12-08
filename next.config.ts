@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: "40mb",
+  },
   transpilePackages: ["@react-pdf/renderer"],
   outputFileTracingExcludes: {
     "*": ["public/templates/**", "scripts/**"],

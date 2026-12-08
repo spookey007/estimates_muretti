@@ -12,6 +12,8 @@ export type TakeoffEstimatePdfLine = {
   qty: number;
   euroEach: number;
   evidence: string;
+  area?: string;
+  group?: string;
 };
 
 export type TakeoffEstimatePdfRequest = {
@@ -37,7 +39,7 @@ export type TakeoffEstimatePdfRequest = {
   installationUsd: number;
   punchListUsd: number;
   lines: TakeoffEstimatePdfLine[];
-  unmatched: { code: string; widthIn: number; qty: number; reason: string }[];
+  unmatched: { code: string; widthIn: number; qty: number; reason: string; area?: string }[];
   skipped: { label: string; reason: string }[];
 };
 
@@ -123,7 +125,7 @@ export async function renderTakeoffEstimatePdf(data: TakeoffEstimatePdfRequest):
   drawInfo(sheet, data);
   drawTotals(sheet, data);
   if (data.customPrompt) drawNote(sheet, `Instructions: ${data.customPrompt}`);
-  drawTable(sheet, data.lines);
+  drawTable(sheet, data);
   drawNotPriced(sheet, data);
   drawBreakdown(sheet, data);
   drawFine(sheet, data);
@@ -256,10 +258,59 @@ function drawNote(sheet: Sheet, message: string) {
   sheet.y -= height + 10;
 }
 
-function drawTable(sheet: Sheet, lines: TakeoffEstimatePdfLine[]) {
-  need(sheet, 36);
-  sheet.page.drawText("CABINETS ON THIS PAGE", { x: MARGIN_X, y: sheet.y - 10, size: 9, font: sheet.bold, color: ink });
-  sheet.y -= 16;
+function drawTable(sheet: Sheet, data: TakeoffEstimatePdfRequest) {
+  const lines = data.lines;
+  const groups = groupLines(lines);
+  const named = groups.some((group) => group.area);
+  if (!named) {
+    drawAreaTitle(sheet, "Cabinets on this page", "");
+    paintRows(sheet, lines);
+    return;
+  }
+  groups.forEach((group) => {
+    const totals = areaShare(group.lines, lines, data);
+    const groupsLabel = [...new Set(group.lines.map((line) => line.group || "").filter(Boolean))].join(", ");
+    const price = data.copies > 1
+      ? `${money(totals.markedUpUsd * data.copies, "USD")} for ${kitchenLabel(data.copies)}, ${money(totals.markedUpUsd, "USD")} each, before shipping`
+      : `${money(totals.markedUpUsd, "USD")} before shipping`;
+    const hint = [groupsLabel ? `Price group ${groupsLabel}` : "", `Catalog ${money(totals.euro, "EUR")}`, price].filter(Boolean).join(" - ");
+    drawAreaTitle(sheet, group.area, hint);
+    paintRows(sheet, group.lines);
+  });
+}
+
+function groupLines(lines: TakeoffEstimatePdfLine[]): { area: string; lines: TakeoffEstimatePdfLine[] }[] {
+  const groups: { area: string; lines: TakeoffEstimatePdfLine[] }[] = [];
+  for (const line of lines) {
+    const area = line.area || "";
+    const last = groups[groups.length - 1];
+    if (last && last.area === area) last.lines.push(line);
+    else groups.push({ area, lines: [line] });
+  }
+  return groups;
+}
+
+function areaShare(subset: TakeoffEstimatePdfLine[], all: TakeoffEstimatePdfLine[], data: TakeoffEstimatePdfRequest) {
+  const raw = (rows: TakeoffEstimatePdfLine[]) => rows.reduce((sum, line) => sum + line.euroEach * line.qty, 0);
+  const share = raw(all) > 0 ? raw(subset) / raw(all) : 0;
+  return { euro: data.euro * share, markedUpUsd: data.markedUpUsd * share };
+}
+
+function drawAreaTitle(sheet: Sheet, title: string, hint: string) {
+  const titleLines = wrap(title, sheet.bold, 11, CONTENT_W);
+  const hintLines = hint ? wrap(hint, sheet.font, 8, CONTENT_W) : [];
+  const height = 6 + titleLines.length * 14 + hintLines.length * 11 + 4;
+  need(sheet, height + 28);
+  titleLines.forEach((row, index) => {
+    sheet.page.drawText(row, { x: MARGIN_X, y: sheet.y - 12 - index * 14, size: 11, font: sheet.bold, color: ink });
+  });
+  hintLines.forEach((row, index) => {
+    sheet.page.drawText(row, { x: MARGIN_X, y: sheet.y - 14 - titleLines.length * 14 - index * 11, size: 8, font: sheet.font, color: body });
+  });
+  sheet.y -= height;
+}
+
+function paintRows(sheet: Sheet, lines: TakeoffEstimatePdfLine[]) {
   const widths = columnWidths([36, 46, 108, 164, 112, 82]);
   paintHeader(sheet, widths);
   if (lines.length === 0) {
@@ -274,7 +325,7 @@ function drawTable(sheet: Sheet, lines: TakeoffEstimatePdfLine[]) {
       String(item.qty),
       item.code,
       sizeOf(item),
-      [item.name, item.detail].filter(Boolean).join(" - "),
+      [item.name || "Cabinet", item.detail].filter(Boolean).join(" - "),
       item.evidence || "-",
       money(item.euroEach, "EUR"),
     ];
@@ -332,7 +383,7 @@ function paintHeader(sheet: Sheet, widths: number[]) {
 
 function drawNotPriced(sheet: Sheet, data: TakeoffEstimatePdfRequest) {
   const rows = [
-    ...data.unmatched.map((item) => `${item.qty} x ${item.code}, ${item.widthIn} in wide. ${item.reason}`),
+    ...data.unmatched.map((item) => `${item.area ? `${item.area}: ` : ""}${item.qty} x ${item.code}, ${item.widthIn} in wide. ${item.reason}`),
     ...data.skipped.map((item) => `${item.label}. ${item.reason}`),
   ].filter((row) => row.trim() !== ".");
   if (rows.length === 0) return;
@@ -574,6 +625,8 @@ function cabinetLine(value: unknown): TakeoffEstimatePdfLine {
     qty,
     euroEach: amount(item.euroEach, 100_000_000),
     evidence: text(item.evidence, 240),
+    area: text(item.area, 80),
+    group: text(item.group, 40),
   };
 }
 
@@ -583,7 +636,7 @@ function unmatched(value: unknown): TakeoffEstimatePdfRequest["unmatched"][numbe
   const qty = count(item.qty, 10_000);
   const widthIn = measure(item.widthIn);
   if (qty === null || widthIn === undefined) throw new Error("An unpriced cabinet could not be read.");
-  return { code: text(item.code, 40) || "-", widthIn, qty, reason: text(item.reason, 240) };
+  return { code: text(item.code, 40) || "-", widthIn, qty, reason: text(item.reason, 240), area: text(item.area, 80) };
 }
 
 function skipped(value: unknown): TakeoffEstimatePdfRequest["skipped"][number] {

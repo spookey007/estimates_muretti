@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/client/api-fetch";
 import { forgetPdf } from "@/ost/pdf-cache";
+import { removePlanFile } from "@/ost/plan-file-client";
 import {
   areaDepth,
   cloneCondition,
@@ -222,6 +223,7 @@ export const useOst = create<OstState>((set, get) => ({
       future: [],
     });
     void forgetPdf(id);
+    void removePlanFile(id);
   },
   duplicateBid: (id) => {
     const state = get();

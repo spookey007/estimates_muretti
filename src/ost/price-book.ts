@@ -50,6 +50,12 @@ export type CountedCabinet = {
   qty: number;
   detail: string;
   evidence: string;
+  /** Catalog column for this cabinet. Empty uses the estimate's group. */
+  group?: string;
+  /** Extra finish of the same cabinet. Volume is already counted on the first finish. */
+  skipVolume?: boolean;
+  /** Named area this cabinet was counted in. */
+  area?: string;
 };
 
 export type SkippedMark = { label: string; reason: string };
@@ -64,6 +70,8 @@ export type PricedLine = {
   qty: number;
   euroEach: number;
   evidence: string;
+  group?: string;
+  area?: string;
 };
 
 export type UnmatchedCabinet = {
@@ -71,6 +79,7 @@ export type UnmatchedCabinet = {
   widthIn: number;
   qty: number;
   reason: string;
+  area?: string;
 };
 
 export type EstimatePrice = {
@@ -232,19 +241,21 @@ export function priceCabinets(
     const qty = Math.max(0, count.qty);
     if (qty <= 0) continue;
     const found = explainMatch(items, count, family);
-    const euroEach = found.item?.prices[group];
+    const lineGroup = count.group || group;
+    const euroEach = found.item?.prices[lineGroup];
     if (!found.item || euroEach == null) {
       unmatched.push({
         code: normalizeCode(count.code) || count.code,
         widthIn: count.widthIn,
         qty,
-        reason: found.item ? `Price group ${group} is not on that cabinet` : found.reason,
+        reason: found.item ? `Price group ${lineGroup} is not on that cabinet` : found.reason,
+        area: count.area || "",
       });
       continue;
     }
     const item = found.item;
     euroBeforeAdjust += euroEach * qty;
-    volume += cabinetVolumeM3(item.heightIn, item.widthIn, item.depthIn, qty);
+    if (!count.skipVolume) volume += cabinetVolumeM3(item.heightIn, item.widthIn, item.depthIn, qty);
     lines.push({
       code: item.code,
       name: item.name,
@@ -255,6 +266,8 @@ export function priceCabinets(
       qty,
       euroEach,
       evidence: count.evidence,
+      group: lineGroup,
+      area: count.area || "",
     });
   }
   const euro = euroBeforeAdjust * (1 + rates.priceAdjustPercent / 100);
@@ -295,32 +308,57 @@ export function priceCabinets(
   };
 }
 
+export function cabinetReadingRules(): string {
+  return [
+    "Count only cabinet boxes that are drawn. A type named in the title is not another kitchen unless that type is drawn.",
+    "A sheet can show several elevations. Keep each elevation separate. Do not add two elevations into one list.",
+    "Use the printed feet-and-inch text. 2'-6\" is 30 and 3'-0\" is 36. Do not measure from the scale.",
+    "widthIn is the width of one box. A dimension across several boxes is a run. Do not divide a run into equal cabinets unless the sheet prints EQ and the overall width.",
+    "heightIn is the height of that box. Leave it out when the sheet does not print it. Do not substitute a typical height.",
+    "Leave depthIn out unless the sheet prints a depth.",
+    "Overlapping parts show the same box more than once. qty is the number of separate boxes, not the number of parts.",
+    "A door and a drawer together is B+D. A sink with basket drawers is SDB. A microwave base is MWB. An oven base is OB. A lift-up door is LW. A hood cabinet is HW.",
+    "A filler is not a cabinet. An appliance opening is not a cabinet unless a cabinet is drawn there.",
+    "evidence is the printed dimension of that one box. A work-surface or run dimension is not evidence.",
+    "Ignore yellow marks, red marks, revision clouds, title-block notes, and the general-notes column.",
+    "Do not invent a mirrored copy. Do not include prices. Do not skip the page as illegible when cabinet boxes and dimension strings are drawn.",
+  ].join(" ");
+}
+
+export function refineCabinetCode(code: string, detail: string): string {
+  const kind = code.trim().toUpperCase();
+  const note = detail.toLowerCase();
+  const door = /\bdoors?\b/.test(note);
+  const drawer = /\bdrawers?\b/.test(note);
+  if (door && drawer && (kind === "B" || kind === "BASE" || kind === "")) return "B+D";
+  if (/microwave/.test(note) && (kind === "B" || kind === "BASE" || kind === "W")) return "MWB";
+  if (/\boven\b/.test(note) && (kind === "B" || kind === "BASE")) return "OB";
+  if (/lift/.test(note) && kind === "W") return "LW";
+  if (/u-shaped|basket/.test(note) && /sink/.test(`${kind} ${note}`) && (kind === "SB" || kind === "B" || kind === "DB" || kind === "")) return "SDB";
+  return code.trim();
+}
+
+export function isRunDimension(evidence: string): boolean {
+  const text = evidence.toLowerCase();
+  if (/\b(each|wide|high)\b/.test(text)) return false;
+  return /\b(work surface|base run|counter run|overall run)\b/.test(text);
+}
+
 export function buildEstimatePrompt(pageLabel: string, custom: string, items: PriceItem[] = book.items, parts = 1): { system: string; user: string } {
   const codes = [...new Set(items.filter((item) => item.family === "kitchen").map((item) => item.code))].sort();
   const system = [
     "You count cabinets on one elevation page. Reply with JSON only.",
-    "Use the printed feet-and-inch dimensions. Do not estimate a length from the scale of the drawing.",
-    "The dimension text is small. Read it in every magnified part. Do not skip the page as illegible when cabinet boxes and dimension strings are drawn. A cabinet that shows up in two parts is counted once.",
-    "Ignore yellow marks, red marks, revision clouds, title-block notes, and the general-notes column. They are not cabinets.",
-    "Do not invent a mirrored kitchen that is not drawn.",
-    "Read the base run from left to right, then the uppers.",
-    "widthIn, heightIn, and depthIn are inches. 2'-6\" is 30 and 3'-0\" is 36.",
-    "Catalog widths are 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, and 48.",
-    "Read the printed height. A wall can be 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, or 42 inches high. A pantry or tall oven is 84, 90, 96, 102, or 108.",
-    "depthIn is 12.875 for a standard wall and 24.875 for a base or a deep wall. Use the printed depth when the sheet shows one.",
-    "A filler (1 1/2\", 3/4\", 1\") is not a cabinet. Put it in skipped.",
-    "REF, DW, MW, OVEN, HOOD, WF, TR, and FRIDGE are openings. Count a cabinet there only when the elevation draws that cabinet.",
+    cabinetReadingRules(),
     `Codes: ${codes.join(", ")}.`,
-    "SB sink base, SDB sink drawer base, B base, B+D base door and drawer, DB drawer base, CB corner, MWB microwave base, OB oven base, HW hood wall, W wall, LW wall, CW corner wall, T pantry, MOT oven or microwave tall.",
-    "qty is how many times that same cabinet repeats. detail is the printed door or drawer note, such as 1 door or 2 doors. Leave detail empty when the sheet does not print one.",
-    "evidence is the dimension text you read.",
-    'Return {"name":"","items":[{"code":"W","widthIn":36,"heightIn":30,"depthIn":12.875,"qty":1,"detail":"2 doors","evidence":"3\'-0\\""}],"skipped":[{"label":"1 1/2\\" filler","reason":"filler"}]}',
-    "Do not include prices.",
+    "SB sink base, SDB sink drawer base, B base, B+D base door and drawer, DB drawer base, CB corner, MWB microwave base, OB oven base, HW hood wall, W wall, LW lift-up wall, CW corner wall, T pantry, MOT oven or microwave tall.",
+    "detail is the printed door or drawer note. Leave it empty when the sheet does not print one.",
+    'Return {"name":"","items":[{"code":"W","widthIn":36,"heightIn":30,"qty":1,"detail":"2 doors","evidence":"3\'-0\\" wide"}],"skipped":[{"label":"1 1/2\\" filler","reason":"filler"}]}',
   ].join(" ");
   const note = custom.trim();
   const user = [
     `Measure only this page: ${pageLabel || "the open sheet"}.`,
     parts > 1 ? `This page is attached as ${parts} magnified overlapping parts, in order from the top left. Read the dimension text in every part.` : "",
+    "Read the base boxes from left to right, then the uppers. Keep each drawn elevation separate.",
     note ? `Estimator instructions: ${note}` : "",
     note ? "Follow the estimator instructions for which drawn cabinets to include. Do not add cabinets that are not drawn on this page, and do not invent prices." : "",
   ].filter(Boolean).join("\n");
@@ -335,28 +373,35 @@ export function parseCabinetTakeoff(raw: string): { name: string; counts: Counte
     throw new Error("The estimate did not return a cabinet count. Run it again.");
   }
   const counts: CountedCabinet[] = [];
+  const skipped: SkippedMark[] = [];
   const rows = Array.isArray(data.items) ? data.items : [];
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const item = row as Record<string, unknown>;
-    const code = normalizeCode(text(item.code, 40) || text(item.name, 40));
-    const widthIn = widthInches(item.widthIn) ?? widthInches(item.width) ?? widthInches(item.evidence);
+    const detail = text(item.detail, 80);
+    const evidence = text(item.evidence, 120);
+    const code = refineCabinetCode(normalizeCode(text(item.code, 40) || text(item.name, 40)), detail);
+    const printed = evidence || (typeof item.widthIn === "string" ? text(item.widthIn, 120) : "");
+    const widthIn = widthInches(item.widthIn) ?? widthInches(item.width) ?? (!printed || isRunDimension(printed) ? null : widthInches(printed));
     const heightIn = widthInches(item.heightIn) ?? widthInches(item.height);
     const depthIn = widthInches(item.depthIn) ?? widthInches(item.depth);
     const qty = number(item.qty);
     if (!code || widthIn == null || widthIn <= 0 || qty == null || qty <= 0) continue;
+    if (!printed || isRunDimension(printed)) {
+      skipped.push({ label: printed || `${code} ${widthIn}`, reason: printed ? "That dimension spans more than one cabinet." : "No printed size was given for this cabinet." });
+      continue;
+    }
     counts.push({
       code,
       widthIn,
       ...(heightIn ? { heightIn } : {}),
       ...(depthIn ? { depthIn } : {}),
       qty: Math.min(99, Math.round(qty)),
-      detail: text(item.detail, 80),
-      evidence: text(item.evidence, 80),
+      detail,
+      evidence: evidence || printed,
     });
     if (counts.length >= 80) break;
   }
-  const skipped: SkippedMark[] = [];
   const notes = Array.isArray(data.skipped) ? data.skipped : [];
   for (const row of notes) {
     if (!row || typeof row !== "object") continue;

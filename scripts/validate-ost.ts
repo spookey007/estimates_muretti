@@ -3,6 +3,7 @@
  * Run: npm run test:ost
  */
 import { sheetReaderModel } from "../src/lib/import/import-ai-config";
+import { parsePageStudy } from "../src/ost/estimate-guide";
 import { buildEstimatePrompt, bundledPriceBook, cabinetVolumeM3, parseCabinetTakeoff, priceCabinets, type PriceItem } from "../src/ost/price-book";
 import { readSheetLabel } from "../src/ost/auto-name";
 import { buildSheetPrompt, parseConditionTakeoff, parseSheetRead, resolveScale } from "../src/ost/sheet-read";
@@ -436,6 +437,11 @@ assert("services follow the workbook percents of the marked-up price", Math.abs(
 assert("the workbook volume uses catalog height and depth", Math.abs(sink.volumeM3 - cabinetVolumeM3(30, 24, 24.875, 1)) < 1e-9 && Math.abs(sink.volumeM3 - 0.293491833333) < 1e-9);
 const shipped = priceCabinets(catalog.items, [{ code: "sink base", widthIn: 24, qty: 1, detail: "1 door", evidence: "" }], { copies: 2, transportUsd: 100 });
 assert("a named sink base still uses the catalog price", shipped.lines[0]?.euroEach === 112.144);
+const mixedGroups = priceCabinets(catalog.items, [
+  { code: "SB", widthIn: 24, qty: 1, detail: "1 door", evidence: "", group: "1" },
+  { code: "SB", widthIn: 24, qty: 1, detail: "1 door", evidence: "", group: "4", skipVolume: true },
+]);
+assert("each cabinet can use its own price group", mixedGroups.lines[0]?.euroEach === 112.144 && mixedGroups.lines[0]?.group === "1" && mixedGroups.lines[1]?.euroEach === 165.608 && mixedGroups.lines[1]?.group === "4" && mixedGroups.volumeM3 === cabinetVolumeM3(30, 24, 24.875, 1));
 assert("shipping is shared across the copies", Math.abs(shipped.transportUsd - 50) < 1e-6 && Math.abs(shipped.proposalUsd - (shipped.markedUpUsd + 50) * 2) < 1e-4);
 const doorChoice: PriceItem[] = [
   { family: "kitchen", code: "B", nominal: "24", name: "base", detail: "1 door + 1 drawer", heightIn: 30, widthIn: 24, depthIn: 24, prices: { "1": 200 } },
@@ -466,6 +472,27 @@ const prompt = buildEstimatePrompt("A-741", "Count the uppers only.");
 assert("the estimate prompt stays on this page and keeps the custom note", prompt.system.includes("Ignore yellow") && prompt.user.includes("A-741") && prompt.user.includes("Count the uppers only."));
 const parts = buildEstimatePrompt("A-741", "Count the uppers only.", undefined, 12);
 assert("magnified parts are sent with the custom note", parts.user.includes("12 magnified") && parts.user.includes("Count the uppers only.") && parts.system.includes("Do not skip the page as illegible"));
+assert("the estimate prompt does not fill a typical cabinet size", prompt.system.includes("Do not substitute a typical height") && prompt.system.includes("Leave depthIn out") && prompt.system.includes("Keep each elevation separate"));
+const cabinetRead = parseCabinetTakeoff(JSON.stringify({
+  name: "Elevation",
+  items: [
+    { code: "B", widthIn: 30, heightIn: 30, qty: 4, detail: "2 doors", evidence: "2'-6\" work surface; 3'-0\" base run" },
+    { code: "B", widthIn: 27, heightIn: 30, qty: 2, detail: "2 doors + 2 drawers", evidence: "2'-3\" each" },
+    { code: "W", widthIn: 27, heightIn: 30, qty: 4, detail: "2 doors", evidence: "" },
+  ],
+}));
+assert("a run dimension and a missing size are not priced, and a door plus drawer stays a door-and-drawer base", cabinetRead.counts.length === 1 && cabinetRead.counts[0]?.code === "B+D" && cabinetRead.counts[0]?.qty === 2 && cabinetRead.skipped.length === 2);
+const study = parsePageStudy(JSON.stringify({
+  pageKind: "elevations",
+  summary: "Two kitchens",
+  areas: [{ name: "Type A", where: "left" }, { name: "Type B", where: "right" }],
+  cabinets: [
+    { code: "B", widthIn: 36, qty: 1, detail: "1 door + 1 drawer", evidence: "3'-0\" wide", where: "Type A" },
+    { code: "W", widthIn: 30, qty: 4, detail: "2 doors", evidence: "3'-0\" base run", where: "both" },
+  ],
+  questions: [],
+}));
+assert("a page study keeps each elevation and drops a run that was called a cabinet", study.areas.length === 2 && study.cabinets.length === 1 && study.cabinets[0]?.code === "B+D" && study.questions.some((question) => question.includes("base run")));
 for (const [key, value] of savedSheetEnv) {
   if (value === undefined) delete process.env[key];
   else process.env[key] = value;

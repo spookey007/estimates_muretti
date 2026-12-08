@@ -101,6 +101,7 @@ export function PlanStage({
   onReadout,
   onPage,
   onTool,
+  areaMark = null,
 }: {
   bid: Bid;
   viewId: string;
@@ -130,6 +131,7 @@ export function PlanStage({
   onReadout: (lengthText: string) => void;
   onPage: (pageId: string) => void;
   onTool: (tool: StudioTool) => void;
+  areaMark?: { onPoints: (points: Point[]) => void } | null;
 }) {
   const updateBid = useOst((state) => state.updateBid);
   const options = useOst((state) => state.options);
@@ -161,6 +163,21 @@ export function PlanStage({
   >(null);
   const [cal, setCal] = useState<{ points: Point[]; known: string; all: boolean } | null>(null);
   const [textBox, setTextBox] = useState<{ kind: AnnotationKind; points: Point[]; value: string } | null>(null);
+  const markPointsRef = useRef<Point[]>([]);
+  const markClosedRef = useRef(false);
+  const markSession = useRef(false);
+  const [markPoints, setMarkPoints] = useState<Point[]>([]);
+  const [markCursor, setMarkCursor] = useState<Point | null>(null);
+  const marking = Boolean(areaMark);
+  if (marking !== markSession.current) {
+    markSession.current = marking;
+    if (marking) {
+      markPointsRef.current = [];
+      markClosedRef.current = false;
+      setMarkPoints([]);
+      setMarkCursor(null);
+    }
+  }
   const dragRef = useRef<
     | { kind: "pan"; x: number; y: number; left: number; top: number }
     | {
@@ -298,6 +315,25 @@ export function PlanStage({
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+      if (areaMark) {
+        if (event.key === "Backspace") {
+          const next = markPointsRef.current.slice(0, -1);
+          markPointsRef.current = next;
+          markClosedRef.current = false;
+          setMarkPoints(next);
+          areaMark.onPoints(next);
+          event.preventDefault();
+        } else if (event.key === "Enter") {
+          closeAreaMark();
+          event.preventDefault();
+        } else if (event.key === "Escape") {
+          markPointsRef.current = [];
+          markClosedRef.current = false;
+          setMarkPoints([]);
+          areaMark.onPoints([]);
+        }
+        return;
+      }
       if (event.code === "Space") {
         spaceRef.current = true;
         event.preventDefault();
@@ -917,8 +953,36 @@ export function PlanStage({
     onStatus(`${hits.length} matching symbols counted`);
   }
 
+  function closeAreaMark(points = markPointsRef.current) {
+    if (!areaMark) return;
+    if (points.length < 3) {
+      onStatus("Click at least three corners, the same way you trace a ceiling.");
+      return;
+    }
+    markPointsRef.current = points;
+    markClosedRef.current = true;
+    setMarkPoints(points);
+    areaMark.onPoints(points);
+    onStatus("Shape closed. Resume the estimate to send this area.");
+  }
+
   function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
     if (event.button === 2) return;
+    if (areaMark) {
+      const point = clampPoint(eventPoint(event), page.width, page.height);
+      const current = markClosedRef.current ? [] : markPointsRef.current;
+      if (current.length >= 3 && distance(point, current[0]) <= tolerance()) {
+        closeAreaMark(current);
+        return;
+      }
+      if (current.length && distance(point, current[current.length - 1]) < 1) return;
+      const next = current.concat(point);
+      markPointsRef.current = next;
+      markClosedRef.current = false;
+      setMarkPoints(next);
+      areaMark.onPoints(next);
+      return;
+    }
     if (locked && tool !== "select" && tool !== "pan") {
       onStatus("This job status is locked. Change the status on the Projects tab to edit takeoff.");
       return;
@@ -1006,6 +1070,10 @@ export function PlanStage({
   }
 
   function onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (areaMark) {
+      setMarkCursor(clampPoint(eventPoint(event), page.width, page.height));
+      return;
+    }
     const point = eventPoint(event);
     const drag = dragRef.current;
     if (drag?.kind === "pan") {
@@ -1090,6 +1158,7 @@ export function PlanStage({
   }
 
   function onPointerUp(event: React.PointerEvent<SVGSVGElement>) {
+    if (areaMark) return;
     const drag = dragRef.current;
     dragRef.current = null;
     if (drag && drag.kind !== "pan") {
@@ -1323,11 +1392,17 @@ export function PlanStage({
         shapeRendering="geometricPrecision"
         textRendering="geometricPrecision"
         className="absolute left-0 top-0 touch-none"
-        style={{ cursor: tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+        style={{ cursor: areaMark ? "crosshair" : tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onDoubleClick={(event) => {
+          if (areaMark) {
+            let points = markPointsRef.current;
+            if (points.length >= 2 && distance(points[points.length - 1], points[points.length - 2]) <= tolerance()) points = points.slice(0, -1);
+            closeAreaMark(points);
+            return;
+          }
           const current = ownedDraft();
           if (current?.mode === "poly" && current.points.length) {
             const points = current.points.length >= 2 && distance(current.points[current.points.length - 1], current.points[current.points.length - 2]) <= tolerance()
@@ -1397,6 +1472,13 @@ export function PlanStage({
           <rect x={tracing.points[tracing.points.length - 1].x} y={tracing.points[tracing.points.length - 1].y} width={18} height={18} fill="none" stroke="#16a34a" strokeWidth={2} />
         ) : null}
         {tracing?.mode === "drag" && tracing.points.length === 2 ? <rect {...rectBox(tracing.points[0], tracing.points[1])} fill="none" stroke="#111827" strokeDasharray="6 4" /> : null}
+        {markPoints.length ? (
+          <g>
+            {markPoints.length >= 3 ? <polygon points={markPoints.map((point) => `${point.x},${point.y}`).join(" ")} fill="#1d4ed8" fillOpacity={0.14} stroke="none" /> : null}
+            <polyline points={(markClosedRef.current || !markCursor ? markPoints : markPoints.concat(markCursor)).map((point) => `${point.x},${point.y}`).join(" ")} fill="none" stroke="#1d4ed8" strokeWidth={2} />
+            {markPoints.map((point, index) => <circle key={`${point.x}-${point.y}-${index}`} cx={point.x} cy={point.y} r={index === 0 ? 7 : 4} fill={index === 0 ? "#1d4ed8" : "#ffffff"} stroke="#1d4ed8" strokeWidth={2} />)}
+          </g>
+        ) : null}
         {legend ? <Legend bid={bid} pageId={page.id} viewId={viewId} /> : null}
       </svg>
       {hoverCondition && hoverQty && hoverAt ? (

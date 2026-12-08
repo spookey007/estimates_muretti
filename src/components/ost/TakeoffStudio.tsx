@@ -6,10 +6,13 @@ import { areasInOrder, csvEscape, estimateRows, formatQty, money, objectCentroid
 import { apiFetch } from "@/lib/client/api-fetch";
 import { readSheetLabel } from "@/ost/auto-name";
 import { recallPdf, rememberPdf } from "@/ost/pdf-cache";
+import { fetchPlanFile, storePlanFile } from "@/ost/plan-file-client";
 import { blankPage, defaultScale, newId, PAGE_SIZES, scaleChoices, viewLabel } from "@/ost/project";
 import { addChild, downloadText, useOst } from "@/ost/store";
 import type { Bid, Condition, PlanPage, TakeoffObject } from "@/ost/types";
 import { BASE_VIEW, unitLabel } from "@/ost/types";
+import { EstimateGuide } from "@/components/ost/EstimateGuide";
+import { shapeBox } from "@/components/ost/estimate-sheet-images";
 import { downloadTakeoffEstimatePdf } from "@/lib/pdf/download-takeoff-estimate-pdf";
 import { PRICE_GROUPS } from "@/ost/price-groups";
 import { Icon, IconButton, type IconName } from "@/components/ost/icons";
@@ -112,11 +115,9 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
   const [sendingSheet, setSendingSheet] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [estimateOpen, setEstimateOpen] = useState(false);
-  const [estimatePrompt, setEstimatePrompt] = useState("");
-  const [estimateGroup, setEstimateGroup] = useState("1");
-  const [estimateCopies, setEstimateCopies] = useState(1);
-  const [estimating, setEstimating] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideAside, setGuideAside] = useState(false);
+  const [estimateShape, setEstimateShape] = useState<{ pageId: string; points: { x: number; y: number }[] } | null>(null);
   const [estimateJob, setEstimateJob] = useState<EstimateJobView | null>(null);
   const [estimateSeen, setEstimateSeen] = useState(false);
   const [estimateHistory, setEstimateHistory] = useState<EstimateJobView[]>([]);
@@ -187,8 +188,33 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
 
   useEffect(() => {
     let cancel = false;
-    recallPdf(bid.id).then((bytes) => {
-      if (!cancel) setPdfBytes(bytes);
+    void (async () => {
+      const local = await recallPdf(bid.id);
+      if (cancel) return;
+      if (local) {
+        setPdfBytes(local);
+        await storePlanFile(bid.id, local, bid.planFileName).catch((error: unknown) => {
+          toast.error(error instanceof Error ? error.message : "The plan could not be saved to the database");
+        });
+        return;
+      }
+      if (!bid.planFileName) {
+        setPdfBytes(null);
+        return;
+      }
+      setStatus("Loading the plan…");
+      const remote = await fetchPlanFile(bid.id);
+      if (cancel) return;
+      if (!remote) {
+        setPdfBytes(null);
+        setStatus("This plan is not in the database yet. Open the bid once on the computer where the PDF was imported.");
+        return;
+      }
+      rememberPdf(bid.id, remote);
+      setPdfBytes(remote);
+      setStatus("Select a condition and trace the plan.");
+    })().catch((error: unknown) => {
+      if (!cancel) setStatus(error instanceof Error ? error.message : "The plan could not be loaded.");
     });
     return () => {
       cancel = true;
@@ -243,6 +269,9 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
     }
     doc.destroy();
     rememberPdf(bid.id, bytes);
+    void storePlanFile(bid.id, bytes, file.name, true).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "The plan could not be saved to the database");
+    });
     updateBid(bid.id, (next) => {
       const keep = next.objects.length > 0 || next.annotations.length > 0;
       next.pages = keep ? next.pages.concat(imported) : imported;
@@ -357,51 +386,6 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
     }
   }, [areaId, bid.conditions, bid.id, bid.name, bid.unitSystem, onAiQueued, page, pdfBytes, sendingSheet, viewId]);
 
-  const runEstimate = useCallback(async () => {
-    if (estimating) return;
-    if (!pdfBytes || !page || page.pdfPageIndex == null) {
-      toast.error("Import a plan PDF, then open the sheet you want priced.");
-      return;
-    }
-    const label = [page.sheet, page.name].filter(Boolean).join(" · ");
-    const family = /vanity/i.test(label) ? "vanity" : "kitchen";
-    setEstimating(true);
-    setStatus(`Reading ${label || "this page"} in magnified parts so the dimensions can be read.`);
-    try {
-      const images = await renderEstimateTiles(pdfBytes, page.pdfPageIndex);
-      const response = await apiFetch("/api/ost/run-estimate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          images,
-          bidId: bid.id,
-          pageId: page.id,
-          pageLabel: label,
-          prompt: estimatePrompt,
-          group: estimateGroup,
-          copies: estimateCopies,
-          family,
-        }),
-      });
-      const payload = await response.json().catch(() => null) as { error?: string; job?: EstimateJobView } | null;
-      const started = payload?.job;
-      if (!response.ok || !started) throw new Error(payload?.error || "The estimate could not be started");
-      setEstimateJob(started);
-      setEstimateHistory((current) => [started, ...current.filter((job) => job.id !== started.id)]);
-      setEstimateSeen(false);
-      setEstimateOpen(false);
-      setHistoryOpen(false);
-      setOpenedEstimateId(null);
-      toast.success(`Measuring ${label || "this page"} only.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "The estimate could not be started";
-      toast.error(message);
-      setStatus(message);
-    } finally {
-      setEstimating(false);
-    }
-  }, [bid.id, estimateCopies, estimateGroup, estimatePrompt, estimating, page, pdfBytes]);
-
   const loadEstimateHistory = useCallback(async (signal?: AbortSignal) => {
     const request = ++historyRequest.current;
     try {
@@ -468,7 +452,8 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
     return () => controller.abort();
   }, [bid.id, loadEstimateHistory]);
 
-  const estimateRunning = estimating || estimateJob?.status === "running";
+  const estimateRunning = estimateJob?.status === "running";
+  const crop = page && estimateShape?.pageId === page.id ? shapeBox(estimateShape.points) : null;
   const openedEstimate = estimateHistory.find((job) => job.id === openedEstimateId) ?? (estimateJob?.id === openedEstimateId ? estimateJob : null);
   const freshEstimate = !estimateSeen && estimateJob?.status === "ready" && estimateJob.result ? estimateJob : null;
   const shownEstimate = openedEstimate?.status === "ready" && openedEstimate.result ? openedEstimate : freshEstimate;
@@ -708,27 +693,23 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
           </div>
         </Modal>
       ) : null}
-      {estimateOpen ? (
-        <Modal title="Run estimate" subtitle={page ? `Only ${[page.sheet, page.name].filter(Boolean).join(" · ") || "this page"} is measured.` : "Open a page first."} onClose={() => setEstimateOpen(false)} footer={
-          <button type="button" className="rounded-md bg-[#17324d] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50" disabled={estimating || !page} onClick={() => void runEstimate()}>Start</button>
-        }>
-          <div className="space-y-3 text-sm text-[#17324d]">
-            <label className="block">Your instructions
-              <textarea value={estimatePrompt} onChange={(event) => setEstimatePrompt(event.target.value)} rows={4} placeholder="Example: count only the upper cabinets, and treat the 36 inch opening as a pantry." className="mt-1 w-full rounded border border-[#c5d0db] px-2 py-1" />
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <label>Price group
-                <select value={estimateGroup} onChange={(event) => setEstimateGroup(event.target.value)} className="mt-1 block h-8 max-w-full rounded border border-[#c5d0db] bg-white px-2">
-                  {PRICE_GROUPS.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
-                </select>
-              </label>
-              <label>How many of this kitchen
-                <input type="number" min={1} value={estimateCopies} onChange={(event) => setEstimateCopies(Math.max(1, Number(event.target.value) || 1))} className="mt-1 block h-8 w-24 rounded border border-[#c5d0db] px-2" />
-              </label>
-            </div>
-            <p className="text-xs text-[#5c6f82]">This page is sent as magnified overlapping parts so the printed dimensions can be read. Your text is sent with those instructions. Yellow marks are ignored. Prices come from the catalog.</p>
-          </div>
-        </Modal>
+      {guideAside ? (
+        <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#c5d0db] bg-white px-3 py-2 text-xs text-[#17324d] shadow-lg">
+          <span>{crop ? "Shape ready. Resume to send this area." : "Click each corner, the same way you trace a ceiling. Click the first corner or press Enter to close."}</span>
+          <button type="button" className="rounded-full bg-[#17324d] px-3 py-1 font-semibold text-white" onClick={() => { setGuideAside(false); setGuideOpen(true); }}>Resume estimate</button>
+        </div>
+      ) : null}
+      {(guideOpen || guideAside) && page ? (
+        <EstimateGuide
+          bidId={bid.id}
+          bidName={bid.name}
+          page={{ id: page.id, label: [page.sheet, page.name].filter(Boolean).join(" · "), width: page.width, height: page.height, pdfPageIndex: page.pdfPageIndex }}
+          pdfBytes={pdfBytes}
+          highlight={crop}
+          hidden={guideAside}
+          onClose={() => { setGuideOpen(false); setGuideAside(false); }}
+          onAside={() => { setEstimateShape(null); setSelection(null); setPicked([]); setGuideOpen(false); setGuideAside(true); setStatus("Click the corners of this area. This outline does not select a condition."); }}
+        />
       ) : null}
       {historyOpen ? (
         <EstimateHistoryModal
@@ -737,7 +718,7 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
           error={historyError}
           onClose={() => setHistoryOpen(false)}
           onOpen={(job) => setOpenedEstimateId(job.id)}
-          onRun={() => { setHistoryOpen(false); setEstimateOpen(true); }}
+          onRun={() => { setHistoryOpen(false); setGuideOpen(true); setGuideAside(false); }}
         />
       ) : null}
       {shownEstimate?.result ? (
@@ -753,7 +734,8 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
             setOpenedEstimateId(null);
             setEstimateSeen(true);
             setHistoryOpen(false);
-            setEstimateOpen(true);
+            setGuideOpen(true);
+            setGuideAside(false);
           }}
           onHistory={() => {
             setOpenedEstimateId(null);
@@ -808,7 +790,7 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
           type="button"
           title="Measure the page you are on, then price it from the catalog"
           disabled={estimateRunning}
-          onClick={() => setEstimateOpen(true)}
+          onClick={() => { setGuideOpen(true); setGuideAside(false); }}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#17324d] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#17324d] hover:bg-[#e7eef6] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Icon name="table" className="h-3.5 w-3.5" />
@@ -1153,6 +1135,7 @@ export const TakeoffStudio = forwardRef<StudioHandle, {
                 onStatus={onStatus}
                 onReadout={setReadout}
                 onPage={choosePage}
+                areaMark={guideAside && page ? { onPoints: (points) => setEstimateShape({ pageId: page.id, points }) } : null}
               />
             ) : (
               <p className="text-sm">Add a sheet from the cover page.</p>
@@ -1576,63 +1559,6 @@ async function renderSheetJpeg(pdfBytes: Uint8Array, pageIndex: number): Promise
     const image = url.split(",")[1] ?? "";
     if (image.length < 1000) throw new Error("This sheet did not render");
     return image;
-  } finally {
-    doc.destroy();
-  }
-}
-
-async function renderEstimateTiles(pdfBytes: Uint8Array, pageIndex: number): Promise<string[]> {
-  const pdfjs = (await import("pdfjs-dist")) as unknown as {
-    GlobalWorkerOptions: { workerSrc: string };
-    getDocument: (src: { data: Uint8Array }) => { promise: Promise<{
-      getPage: (n: number) => Promise<{
-        getViewport: (p: { scale: number }) => { width: number; height: number; transform: number[] };
-        render: (params: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number; transform: number[] }; transform?: number[] }) => { promise: Promise<void> };
-      }>;
-      destroy: () => void;
-    }> };
-  };
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  const payload = new Uint8Array(pdfBytes.byteLength);
-  payload.set(pdfBytes);
-  const doc = await pdfjs.getDocument({ data: payload }).promise;
-  try {
-    const pdfPage = await doc.getPage(pageIndex);
-    const base = pdfPage.getViewport({ scale: 1 });
-    const columns = 4;
-    const rows = 3;
-    const overlap = 0.16;
-    const span = (total: number, count: number) => total / (1 + (count - 1) * (1 - overlap));
-    const tileW = span(base.width, columns);
-    const tileH = span(base.height, rows);
-    const scale = Math.min(2.4, 1500 / Math.max(tileW, tileH));
-    const pixelW = Math.max(1, Math.round(tileW * scale));
-    const pixelH = Math.max(1, Math.round(tileH * scale));
-    const stepX = tileW * (1 - overlap) * scale;
-    const stepY = tileH * (1 - overlap) * scale;
-    const full = pdfPage.getViewport({ scale });
-    const canvas = document.createElement("canvas");
-    canvas.width = pixelW;
-    canvas.height = pixelH;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("This browser could not draw the sheet");
-    const images: string[] = [];
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        const originX = Math.min(column * stepX, Math.max(0, full.width - pixelW));
-        const originY = Math.min(row * stepY, Math.max(0, full.height - pixelH));
-        context.setTransform(1, 0, 0, 1, 0, 0);
-        await pdfPage.render({
-          canvasContext: context,
-          viewport: full,
-          transform: [1, 0, 0, 1, -originX, -originY],
-        }).promise;
-        const image = (canvas.toDataURL("image/jpeg", 0.86).split(",")[1] ?? "");
-        if (image.length < 1000) throw new Error("This sheet did not render");
-        images.push(image);
-      }
-    }
-    return images;
   } finally {
     doc.destroy();
   }

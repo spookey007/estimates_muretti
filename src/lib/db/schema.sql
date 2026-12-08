@@ -99,3 +99,30 @@ CREATE TABLE IF NOT EXISTS ost_estimate_jobs (
 );
 
 CREATE INDEX IF NOT EXISTS ost_estimate_jobs_user_idx ON ost_estimate_jobs (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ost_estimates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bid_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  page_label TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT 'Estimate',
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  active_step TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'idle' CHECK (status IN ('idle', 'running', 'ready', 'failed')),
+  error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ost_estimates_user_idx ON ost_estimates (user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS ost_plan_files (
+  bid_id TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL DEFAULT '',
+  bytes BYTEA NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ost_plan_files_user_idx ON ost_plan_files (user_id);
